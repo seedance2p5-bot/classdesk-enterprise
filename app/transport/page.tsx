@@ -1,0 +1,14 @@
+"use client";
+import { useEffect, useState } from "react"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { fetchAll } from "@/lib/data"; import { supabase } from "@/lib/supabase";
+export default function Transport(){
+ const {profile,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [f,setF]=useState<any>({name:"",vehicle:"",driver:"",phone:""}); const [assign,setAssign]=useState<any>({route_id:"",student_id:""});
+ const load=()=>fetchAll(scopeOrg(),ownerId()).then(setD); useEffect(()=>{if(profile)load()},[profile]);
+ async function add(e:any){ e.preventDefault(); await supabase.from("transport_routes").insert({organization_id:scopeOrg(),owner_id:ownerId(),...f}); await audit(profile,scopeOrg(),"route_added","transport",f.name); load(); }
+ async function doAssign(e:any){ e.preventDefault(); await supabase.from("transport_students").insert({organization_id:scopeOrg(),owner_id:ownerId(),route_id:assign.route_id,student_id:assign.student_id}); load(); }
+ if(!d) return <Gate><Shell title="Transport"><p className="muted">Loading…</p></Shell></Gate>;
+ return <Gate roles={["transport","principal"]}><Shell title="Transport" sub="Routes, vehicles, drivers and students on each route.">
+  <div className="grid g2">{d.routes.map((r:any)=><div key={r.id} className="card"><b>{r.name}</b><div className="small">{r.vehicle} · Driver {r.driver} · {r.phone}</div></div>)}{!d.routes.length?<p className="muted">No routes yet.</p>:null}</div>
+  <div className="grid g2" style={{marginTop:16}}><form className="card" onSubmit={add}><b>New route</b><label>Route name</label><input className="inp" required value={f.name} onChange={e=>setF({...f,name:e.target.value})}/><label>Vehicle</label><input className="inp" value={f.vehicle} onChange={e=>setF({...f,vehicle:e.target.value})}/><label>Driver</label><input className="inp" value={f.driver} onChange={e=>setF({...f,driver:e.target.value})}/><label>Phone</label><input className="inp" value={f.phone} onChange={e=>setF({...f,phone:e.target.value})}/><button className="btn" style={{marginTop:10}}>Save route</button></form>
+  <form className="card" onSubmit={doAssign}><b>Assign student to route</b><label>Route</label><select className="inp" required value={assign.route_id} onChange={e=>setAssign({...assign,route_id:e.target.value})}><option value="">Choose…</option>{d.routes.map((r:any)=><option key={r.id} value={r.id}>{r.name}</option>)}</select><label>Student</label><select className="inp" required value={assign.student_id} onChange={e=>setAssign({...assign,student_id:e.target.value})}><option value="">Choose…</option>{d.students.map((s:any)=><option key={s.id} value={s.id}>{s.full_name}</option>)}</select><button className="btn" style={{marginTop:10}}>Assign</button></form></div>
+ </Shell></Gate>;
+}

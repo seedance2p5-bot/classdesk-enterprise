@@ -1,0 +1,33 @@
+"use client";
+import { useEffect, useState } from "react"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { fetchAll, className } from "@/lib/data"; import { supabase } from "@/lib/supabase";
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+export default function Timetable(){
+ const {profile,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [f,setF]=useState<any>({class_id:"",subject_id:"",teacher_id:"",room_id:"",day_of_week:1,period:1,start_time:"08:00",end_time:"08:45"}); const [msg,setMsg]=useState("");
+ const dowToday=new Date().getDay()||7;
+ const load=()=>fetchAll(scopeOrg(),ownerId()).then(setD); useEffect(()=>{if(profile)load()},[profile]);
+ function clashes(candidate:any){ const out:string[]=[]; for(const s of d.slots){ if(s.day_of_week!==Number(candidate.day_of_week)) continue;
+   if(candidate.class_id&&s.class_id===candidate.class_id&&s.period===Number(candidate.period)) out.push(`Class clash: ${className(d.classes,s.class_id)} already has a lecture period ${candidate.period} on ${DAYS[candidate.day_of_week-1]}.`);
+   if(candidate.teacher_id&&s.teacher_id===candidate.teacher_id&&s.period===Number(candidate.period)) out.push(`Teacher clash: this teacher already teaches period ${candidate.period} on ${DAYS[candidate.day_of_week-1]}.`);
+   if(candidate.room_id&&s.room_id===candidate.room_id&&s.period===Number(candidate.period)) out.push(`Room clash: room already used period ${candidate.period} on ${DAYS[candidate.day_of_week-1]}.`); } return out; }
+ async function add(e:any){ e.preventDefault(); const c=clashes(f); if(c.length){setMsg("Cannot save — "+c.join(" "));return;}
+  const {error}=await supabase.from("timetable_slots").insert({organization_id:scopeOrg(),owner_id:ownerId(),class_id:f.class_id||null,subject_id:f.subject_id||null,teacher_id:f.teacher_id||null,room_id:f.room_id||null,day_of_week:Number(f.day_of_week),period:Number(f.period),start_time:f.start_time,end_time:f.end_time});
+  if(error){setMsg(error.message);return;} await audit(profile,scopeOrg(),"timetable_added","slot",`${DAYS[f.day_of_week-1]} P${f.period}`); setMsg("Lecture saved."); load(); }
+ async function del(id:string){ await supabase.from("timetable_slots").delete().eq("id",id); load(); }
+ if(!d) return <Gate><Shell title="Timetable"><p className="muted">Loading…</p></Shell></Gate>;
+ const teachers=d.profiles.filter((p:any)=>["teacher","hod","class_incharge"].includes(p.role));
+ const todaySlots=d.slots.filter((s:any)=>s.day_of_week===dowToday).sort((a:any,b:any)=>a.period-b.period);
+ return <Gate><Shell title="Timetable" sub="Today first. Double-booking a teacher, class or room is stopped with a warning.">
+  {msg?<div className="card" style={{marginBottom:12}}>{msg}</div>:null}
+  <h2 style={{marginTop:0}}>Today ({DAYS[dowToday-1]})</h2><div className="card">{todaySlots.length?todaySlots.map((s:any)=><div key={s.id} className="between" style={{padding:"6px 0",borderBottom:"1px solid var(--line)"}}><span><b>Period {s.period}</b> · {className(d.classes,s.class_id)} · {d.subjects.find((x:any)=>x.id===s.subject_id)?.name||""} · {d.profiles.find((p:any)=>p.id===s.teacher_id)?.full_name||"—"} · {d.rooms.find((r:any)=>r.id===s.room_id)?.name||""}</span><span className="muted small">{s.start_time}-{s.end_time}</span></div>):<p className="muted">No lectures today.</p>}</div>
+  <form className="card" onSubmit={add} style={{marginTop:16}}><b>Add lecture</b><div className="grid g3">
+   <div><label>Class</label><select className="inp" required value={f.class_id} onChange={e=>setF({...f,class_id:e.target.value})}><option value="">Choose…</option>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}</option>)}</select></div>
+   <div><label>Subject</label><select className="inp" value={f.subject_id} onChange={e=>setF({...f,subject_id:e.target.value})}><option value="">Any</option>{d.subjects.map((s:any)=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+   <div><label>Teacher</label><select className="inp" value={f.teacher_id} onChange={e=>setF({...f,teacher_id:e.target.value})}><option value="">Any</option>{teachers.map((t:any)=><option key={t.id} value={t.id}>{t.full_name}</option>)}</select></div>
+   <div><label>Room</label><select className="inp" value={f.room_id} onChange={e=>setF({...f,room_id:e.target.value})}><option value="">Any</option>{d.rooms.map((r:any)=><option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
+   <div><label>Day</label><select className="inp" value={f.day_of_week} onChange={e=>setF({...f,day_of_week:e.target.value})}>{DAYS.map((day,i)=><option key={day} value={i+1}>{day}</option>)}</select></div>
+   <div><label>Period</label><input className="inp" type="number" min="1" max="10" value={f.period} onChange={e=>setF({...f,period:e.target.value})}/></div>
+   <div><label>Time</label><div className="row"><input className="inp" type="time" value={f.start_time} onChange={e=>setF({...f,start_time:e.target.value})}/><input className="inp" type="time" value={f.end_time} onChange={e=>setF({...f,end_time:e.target.value})}/></div></div></div>
+   <button className="btn" style={{marginTop:12}}>Save lecture (clash-checked)</button></form>
+  <h2>Week grid</h2><div className="card" style={{overflowX:"auto"}}><table><thead><tr><th>Day</th>{[1,2,3,4,5,6].map(p=><th key={p}>P{p}</th>)}</tr></thead><tbody>{DAYS.slice(0,6).map((day,di)=><tr key={day}><td><b>{day}</b></td>{[1,2,3,4,5,6].map(p=>{const s=d.slots.find((x:any)=>x.day_of_week===di+1&&x.period===p); return <td key={p} className="small">{s?<>{className(d.classes,s.class_id)}<br/>{d.subjects.find((x:any)=>x.id===s.subject_id)?.name||""} <button className="btn small danger noprint" onClick={()=>del(s.id)}>×</button></>:"—"}</td>;})}</tr>)}</tbody></table></div>
+ </Shell></Gate>;
+}

@@ -1,0 +1,22 @@
+"use client"; import { supabase } from "./supabase";
+export async function fetchAll(orgId:string|null, ownerId:string|null){
+ const base:any={students:[],classes:[],subjects:[],rooms:[],attendance:[],holidays:[],tests:[],marks:[],fees:[],templates:[],announcements:[],suggestions:[],notifications:[],slots:[],assignments:[],profiles:[],audit:[],org:null,plinks:[],diary:[],history:[],books:[],issues:[],routes:[],applicants:[],leaves:[]};
+ if(!orgId && !ownerId) return base;
+ const filt=(q:any)=>{ if(orgId) return q.eq("organization_id",orgId); return q.eq("owner_id",ownerId); };
+ const get=async(t:string,col="*")=>{ const {data}=await filt(supabase.from(t).select(col)); return data||[]; };
+ const _all:any[]=await Promise.all([get("students"),get("classes"),get("subjects"),get("rooms"),get("holidays"),get("tests"),get("whatsapp_templates"),get("announcements"),get("suggestions"),get("timetable_slots"),get("teacher_assignments"),get("profiles"),get("library_books"),get("transport_routes"),get("applicants"),get("leaves"),get("diary_entries")]); const [students,classes,subjects,rooms,holidays,tests,templates,announcements,suggestions,slots,assignments,profiles,books,routes,applicants,leaves,diary]=_all;
+ // profiles table has no organization filter via owner for solo; if org null fetch own profile only handled by RLS
+ let profs=profiles; if(!orgId){ const {data}=await supabase.from("profiles").select("*"); profs=data||[]; }
+ const since=new Date(Date.now()-45*864e5).toISOString().slice(0,10);
+ const attQ=filt(supabase.from("attendance").select("*").gte("date",since)); const {data:attendance}=await attQ;
+ const feeQ=filt(supabase.from("fee_transactions").select("*").order("created_at",{ascending:false}).limit(500)); const {data:fees}=await feeQ;
+ const marksQ=filt(supabase.from("marks").select("*")); const {data:marks}=await marksQ;
+ const notifQ=filt(supabase.from("notifications").select("*").order("created_at",{ascending:false}).limit(50)); const {data:notifications}=await notifQ;
+ const plQ=filt(supabase.from("parent_links").select("*")); const {data:plinks}=await plQ;
+ const issQ=filt(supabase.from("library_issues").select("*")); const {data:issues}=await issQ;
+ const histQ=filt(supabase.from("class_history").select("*").order("from_date",{ascending:false})); const {data:history}=await histQ;
+ Object.assign(base,{students,classes,subjects,rooms,holidays,tests,templates,announcements,suggestions,slots,assignments,profiles:profs,books,routes,applicants,leaves,diary,attendance:attendance||[],fees:fees||[],marks:marks||[],notifications:notifications||[],plinks:plinks||[],issues:issues||[],history:history||[]});
+ return base;
+}
+export const className=(classes:any[],id:string)=>classes.find(c=>c.id===id)?.name||"—";
+export const fmtRs=(n:number)=>"Rs " + Number(n||0).toLocaleString("en-PK");

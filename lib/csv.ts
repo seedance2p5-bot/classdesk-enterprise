@@ -1,0 +1,1 @@
+export function downloadCSV(name:string, rows:Record<string,unknown>[]) { const keys=Object.keys(rows[0]||{a:1}); const csv=[keys.join(","),...rows.map(r=>keys.map(k=>`"${String(r[k]??"").replaceAll('"','""')}"`).join(","))].join("\n"); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download=name; a.click(); }

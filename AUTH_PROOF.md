@@ -68,3 +68,6 @@ Real `signInWithPassword` calls against production Supabase Auth (`adxvrmybjeqmj
 
 ## Post-v3.3.0 run (2026-12-27)
 - Production dpl_4QSXvnTaXvNbY7FdsmUJJMZzgsfk READY (merge e9ab8a8). Fresh sign-ins: 56/56 HTTP 200 (13 first-pass 429s passed throttled retry; 0 credential failures), detail='post-v33'. Portal spot-checks: t.maths@=teacher/college org, teacher2@=teacher/second org (JWT->profile HTTP 200). Tokens purged after harvest.
+
+## Post-v3.4.0 run (2026-12-27)
+- Production dpl_Hh7X6TxkC8GjnPWzmLYN6Vk97G2d READY (merge a7be27e, PR#11). Fresh sign-ins: 56/56 HTTP 200 (42 first pass + 14 rate-limit 429s passed throttled retry; 0 credential failures), detail='post-v34'. Portal archetypes 7/7 HTTP 200 with correct role/org (abdullah@=super_admin/null, dgm@=sub_super_admin/null, principal.college@=principal/3333, accountant.college@=accountant/3333, t.maths@=teacher/3333, teacher2@=teacher/2222, solo@=solo_teacher/null), detail='post-v34-portal'. Tokens purged after harvest (net._http_response recent rows deleted; proof table dropped).

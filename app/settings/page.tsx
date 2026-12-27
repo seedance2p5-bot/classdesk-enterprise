@@ -180,7 +180,7 @@ function DemoDataCard() {
   if (profile?.role === "sub_super_admin") return null;
   return <div className="card lift" style={{ marginTop: 20 }}>
     <div className="card-title"><Sparkles size={19} /> Demo data (inject / remove)</div>
-    <p className="small muted" style={{ marginTop: 0 }}>Demo rows are tagged <code>is_demo</code>. Adding creates SAMPLE classes/students/attendance/tests/fees. Removing deletes <b>only</b> demo rows — your real students never change. Demo students now: <b className="num">{n === null ? "…" : n}</b></p>
+    <p className="small muted" style={{ marginTop: 0 }}>Demo rows are tagged <code>is_demo</code>. Adding creates demo classes/students/attendance/tests/fees. Removing deletes <b>only</b> demo rows — your real students never change. Demo students now: <b className="num">{n === null ? "…" : n}</b></p>
     <div className="row" style={{ flexWrap: "wrap" }}>
       <button className="btn gold" disabled={busy} onClick={async () => { setBusy(true); const r = await addDemoData(scopeOrg(), ownerId()); setBusy(false); toast.success("Demo data added", r.msg); load(); }}><Sparkles size={15} /> Add Demo Data</button>
       <button className="btn danger" disabled={busy || !n} onClick={() => setConfirmOpen(true)}>Remove Demo Data</button>

@@ -240,7 +240,7 @@ export default function ClassDetail() {
           {studs.map((s: any, i: number) => { const paid = feePaid(s); const on = sel.has(s.id); return (
             <div key={s.id} style={{ position: "relative" }}>
               <EntityCard href={`/students/${s.id}`} name={s.full_name} index={i}
-                title={<>{s.full_name} {s.is_sample ? <span className="badge gold">SAMPLE</span> : null}</>}
+                title={<>{s.full_name}</>}
                 meta={<>{genderBadge(s.gender || "")} {s.gender || "gender not set"}{s.parent_whatsapp ? ` · ${s.parent_whatsapp}` : ""}</>}
                 badges={<><span className={`badge ${paid ? "ok" : "warn"}`}>{paid ? "fee paid" : "fee pending"}</span>{!s.is_active ? <span className="badge bad">inactive</span> : null}</>}
                 stats={[{ label: "Monthly fee", value: fmtRs(s.monthly_fee) }]}

@@ -9,7 +9,7 @@ const TEST_GROUPS: { title: string; items: { label: string; email: string; porta
     { label: "Abdullah — Super Admin", email: "abdullah@classdesk.test", portal: "all orgs" },
     { label: "DGM — view only", email: "dgm@classdesk.test", portal: "clients & share" },
   ]},
-  { title: "Demo College (Boys + Girls)", items: [
+  { title: "City College (Boys + Girls)", items: [
     { label: "Principal", email: "principal.college@classdesk.test", portal: "Today Board" },
     { label: "Accounts", email: "accountant.college@classdesk.test", portal: "fees only" },
     { label: "HR", email: "hr.college@classdesk.test", portal: "staff & payroll" },
@@ -17,7 +17,7 @@ const TEST_GROUPS: { title: string; items: { label: string; email: string; porta
     { label: "Teacher — Maths", email: "t.maths@classdesk.test", portal: "own classes" },
     { label: "Teacher — English", email: "t.english@classdesk.test", portal: "own classes" },
   ]},
-  { title: "Demo School & Solo", items: [
+  { title: "City School & Solo", items: [
     { label: "Principal (school)", email: "principal@classdesk.test", portal: "whole school" },
     { label: "Teacher (school)", email: "teacher@classdesk.test", portal: "own classes" },
     { label: "Solo teacher", email: "solo@classdesk.test", portal: "own students" },
@@ -61,9 +61,9 @@ export default function Login() {
           <text x="6" y="16" fill="#8fb8aa" fontSize="12">Attendance this term — rising ↗</text>
         </svg>
         <div className="row brand-stats" style={{ gap: 26, marginTop: 10 }}>
-          {[["24", "classes · Boys + Girls"], ["528", "students in demo college"], ["33", "teacher accounts"], ["56", "test logins ready"]].map(([n, l]) => <div key={l}><div className="serif num" style={{ fontSize: 26, fontWeight: 800 }}>{n}</div><div className="small" style={{ color: "#8fb8aa" }}>{l}</div></div>)}
+          {[["24", "classes · Boys + Girls"], ["528", "students in City College"], ["33", "teacher accounts"], ["56", "demo logins ready"]].map(([n, l]) => <div key={l}><div className="serif num" style={{ fontSize: 26, fontWeight: 800 }}>{n}</div><div className="small" style={{ color: "#8fb8aa" }}>{l}</div></div>)}
         </div>
-        <div className="small" style={{ color: "#7fa396", marginTop: 10 }}>Demo numbers shown are SAMPLE data. Your real school gets its own private space.</div>
+        <div className="small" style={{ color: "#7fa396", marginTop: 10 }}>Preview the desk with demo data. Your real school gets its own private space.</div>
       </div>
     </aside>
     <main style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "28px 18px", background: "var(--paper)" }}>
@@ -94,7 +94,7 @@ export default function Login() {
             <div className="small" style={{ fontWeight: 800, color: "var(--muted)", letterSpacing: ".4px", textTransform: "uppercase" }}>{g.title}</div>
             <div className="row" style={{ marginTop: 6 }}>{g.items.map((it) => <button type="button" key={it.email} className={picked === it.email ? "pill gold-on on" : "pill"} onClick={() => pick(it.email)} title={`${it.email} · ${it.portal}`}>{it.label}</button>)}</div>
           </div>)}
-          <p className="small muted" style={{ marginTop: 12 }}>All 56 test logins (every teacher, college departments, school staff) are listed in HANDOVER.md. Password for every TEST account: <b>{PW}</b></p>
+          <p className="small muted" style={{ marginTop: 12 }}>All 56 demo logins (every teacher, college departments, school staff) are listed in HANDOVER.md. Password for every demo account: <b>{PW}</b></p>
         </div>
       </div>
     </main>

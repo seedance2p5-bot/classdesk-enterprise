@@ -13,7 +13,7 @@ export default function Parent(){
   {!d&&!err?<div className="card" style={{marginTop:16}}><div className="skel skel-line" style={{width:"45%"}}/><div className="skel skel-line" style={{width:"75%"}}/><div className="skel skel-line" style={{width:"60%"}}/></div>:null}
   {d?<>
   <div className="hero" style={{marginTop:16}}><div className="hero-stats">
-   <div className="hs"><div className="hs-label"><GraduationCap size={14}/> Student</div><div className="hs-num" style={{fontSize:21,paddingTop:6}}>{d.student?.name}</div><div className="hs-sub">{d.student?.is_sample?"SAMPLE demo":""}</div></div>
+   <div className="hs"><div className="hs-label"><GraduationCap size={14}/> Student</div><div className="hs-num" style={{fontSize:21,paddingTop:6}}>{d.student?.name}</div></div>
    <div className="hs"><div className="hs-label"><CalendarCheck2 size={14}/> Attendance</div><div className="hs-num">{att.length?attPct+"%":"—"}</div><div className="hs-sub">last {att.length} marked</div></div>
    <div className="hs"><div className="hs-label"><Receipt size={14}/> Fees paid</div><div className="hs-num">Rs {feesTotal.toLocaleString()}</div><div className="hs-sub">{(d.fees||[]).length} payment(s)</div></div>
   </div></div>

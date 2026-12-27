@@ -366,3 +366,6 @@ button.panel-item{width:100%;background:none;border:0;border-bottom:1px solid va
 .perm-table thead th:first-child{text-align:left;left:0;z-index:4}
 .perm-table td:first-child{position:sticky;left:0;background:#fff;z-index:2;box-shadow:1px 0 0 var(--line);min-width:170px}
 .perm-table thead th:first-child{background:#f3efe3}
+
+/* v3.9.1 single Demo pill in sidebar org area */
+.demo-pill{margin-left:8px;font-size:10.5px;padding:2px 8px;vertical-align:middle;cursor:help}

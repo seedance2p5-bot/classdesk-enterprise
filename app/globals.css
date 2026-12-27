@@ -271,8 +271,8 @@ a.badge{min-height:30px;align-items:center}
 .entity-card{display:flex;gap:13px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);min-height:76px}
 .entity-card:hover{border-color:var(--line-strong);box-shadow:var(--shadow-lg);text-decoration:none}
 .ec-avatar{border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:800;flex:none;box-shadow:inset 0 -3px 8px rgba(0,0,0,.18)}
-.ec-title{display:block;font-weight:800;font-size:16.5px;line-height:1.25;overflow-wrap:anywhere}
-.ec-meta{display:block;color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.ec-title{display:block;font-weight:800;font-size:16.5px;line-height:1.25;overflow-wrap:break-word}
+.ec-meta{display:block;color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:break-word}
 .ec-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
 .ec-stats{display:flex;gap:16px;margin-top:8px}
 .ec-stat{display:flex;flex-direction:column}
@@ -348,3 +348,21 @@ a.badge{min-height:30px;align-items:center}
 .reg-grid th{background:#f7f5ee;font-weight:700}
 .reg-grid .reg-stu{position:sticky;left:0;background:#fff;text-align:left;min-width:190px;max-width:190px;overflow:hidden;text-overflow:ellipsis;z-index:1;box-shadow:1px 0 0 var(--line)}
 .reg-grid thead .reg-stu{background:#f7f5ee;z-index:2}
+
+/* v3.9: one page heading (Shell h1) — PageHeader title is a section label */
+.ph-title{font-size:19px;font-weight:700;letter-spacing:.1px}
+@media(max-width:640px){.ph-title{font-size:17px}}
+/* v3.9 slim super viewing bar (in flow below sticky cover — scrolls away) */
+.viewbar{display:flex;align-items:center;gap:9px;padding:7px 16px;background:#fdf3d7;border-bottom:1px solid #e8d9a0;color:#5b4a12;font-size:13.5px;flex-wrap:wrap}
+.viewbar .btn{min-height:32px;padding:4px 12px;font-size:12.5px}
+button.panel-item{width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;cursor:pointer;font:inherit;color:var(--ink);align-items:center}
+
+/* v3.9 permissions: scope banner + compact sticky matrix */
+.scope-banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px;padding:10px 14px;border-radius:12px;background:#fdf6e0;border:1px solid #e8d9a0;font-size:13.5px;color:#5b4a12}
+.perm-scroll{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:12px}
+.perm-table{border-collapse:collapse;min-width:780px}
+.perm-table th,.perm-table td{padding:5px 7px;font-size:12.5px}
+.perm-table thead th{position:sticky;top:0;background:#f3efe3;z-index:3;text-align:center;border-bottom:2px solid var(--line-strong)}
+.perm-table thead th:first-child{text-align:left;left:0;z-index:4}
+.perm-table td:first-child{position:sticky;left:0;background:#fff;z-index:2;box-shadow:1px 0 0 var(--line);min-width:170px}
+.perm-table thead th:first-child{background:#f3efe3}

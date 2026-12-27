@@ -38,4 +38,4 @@ export async function fetchAll(orgId:string|null, ownerId:string|null, viewer?:{
  return base;
 }
 export const className=(classes:any[],id:string)=>classes.find(c=>c.id===id)?.name||"—";
-export const fmtRs=(n:number)=>"Rs " + Number(n||0).toLocaleString("en-PK");
+export const fmtRs=(n:number)=>"Rs " + Math.round(Number(n||0)).toLocaleString("en-PK");

@@ -336,7 +336,6 @@ export default function ClassDetail() {
       </div>
     </div> : null}
 
-    {canWrite ? <FAB onClick={() => { setFerr(""); setAddOpen(true); }} label="Add student" icon={UserPlus} /> : null}
 
     {/* Add student */}
     <Modal open={addOpen} onClose={() => setAddOpen(false)} title={`Add student to ${c.name}`} sub={`${modeLabel(mode)} · ${c.campus ? `${c.campus} campus` : "merged campus"} — class is fixed.`} icon={UserPlus} locked={busy}

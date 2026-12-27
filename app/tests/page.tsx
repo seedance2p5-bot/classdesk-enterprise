@@ -122,7 +122,7 @@ export default function Tests() {
         {canWrite ? <div className="row" style={{ marginTop: 14 }}><button className="btn gold" onClick={saveMarks} disabled={busy}><Save size={16} />{busy ? "Saving…" : "Save marks"}</button><span className="small muted">Saving also marks the test done.</span></div> : null}
       </>} </> : null}
 
-    {canWrite ? <FAB onClick={openAdd} label="New test" icon={SquarePlus} /> : null}
+    {null}
 
     <Modal open={open} onClose={() => setOpen(false)} title="New test" sub="Scheduled instantly — enter marks whenever you're ready." icon={SquarePlus} locked={busy}
       footer={<><button className="btn ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={create} disabled={busy}><SquarePlus size={17} />{busy ? "Scheduling…" : "Schedule test"}</button></>}>

@@ -124,7 +124,7 @@ export default function Hr() {
       <p className="small muted" style={{ marginTop: 8 }}>Rate-based monthly salary; deduct leave days manually with Accounts if needed. Decisions are written to audit.</p>
     </div>
 
-    {canWrite ? <FAB onClick={openApp} label="Applicant" icon={UserPlus} /> : null}
+    {null}
 
     <Modal open={appOpen} onClose={() => setAppOpen(false)} title="New applicant" sub="Goes into the hiring pipeline below." icon={UserPlus} locked={busy}
       footer={<><button className="btn ghost" onClick={() => setAppOpen(false)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={addApplicant} disabled={busy}><UserPlus size={17} />{busy ? "Saving…" : "Save applicant"}</button></>}>

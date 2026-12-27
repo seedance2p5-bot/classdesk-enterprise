@@ -163,13 +163,13 @@ export default function Admin() {
   }
   function viewSwitch(org: any) {
     setEffectiveOrgId(org.id);
-    toast.success("Viewing as " + org.name, "Private Super Admin preview — invisible to everyone else. Use the gold banner to go back.");
+    toast.success("Viewing as " + org.name, "Private Super Admin preview — invisible to everyone else. Use the slim viewing bar at the top to change or exit preview.");
     setDrawerOrg(null);
     setTimeout(() => r.push("/"), 350);
   }
 
-  if (!profile) return <Gate><Shell title="Super Admin"><SkeletonHero /><SkeletonCards count={4} /></Shell></Gate>;
-  if (!isSuper && !isDgm) return <Gate><Shell title="Super Admin"><EmptyState icon={ShieldCheck} title="Super Admin / DGM only" text="This area is restricted." /></Shell></Gate>;
+  if (!profile) return <Gate><Shell title="Organisations"><SkeletonHero /><SkeletonCards count={4} /></Shell></Gate>;
+  if (!isSuper && !isDgm) return <Gate><Shell title="Organisations"><EmptyState icon={ShieldCheck} title="Super Admin / DGM only" text="This area is restricted." /></Shell></Gate>;
   const dgmFeesNote = "DGM collection = sum of fee_transactions in the month (he has read-only DB policy on fees + organisations + subscription payments).";
   const { stuBy, clsBy, teachBy, peopleBy, revByOrg, feesByOrg, lastAct, totalRev, rev30, trialsExpiring, counts, statusOf, revBars, perOrgBars, donutParts, totalStudents, totalTeachers } = calc;
   const statusTone = (o: any) => ({ paid: "ok", trial: "warn", overdue: "bad", suspended: "bad" }[statusOf(o)] || "");
@@ -178,12 +178,12 @@ export default function Admin() {
   const openOrg = () => { setFerr(""); setOrgOpen(true); };
   const openPay = (orgId = "") => { setFerr(""); setPay({ organization_id: orgId, amount: 0, days_delta: 30, note: "" }); setPayOpen(true); };
 
-  return <Gate><Shell title={isDgm ? "DGM — clients & collection (view only)" : "Super Admin — Abdullah"} sub={isDgm ? "You cannot change anything. This builds trust." : "Platform control: clients, money, people, permissions. View-switching is private — never audited for others."}>
-    <PageHeader icon={isDgm ? Eye : ShieldCheck} title={isDgm ? "DGM console" : "Super Admin"} sub={isDgm ? "View-only: client status and collection. No write controls exist here." : "Every client, every rupee, every permission — tap any organisation for its full picture."}
+  return <Gate><Shell title={isDgm ? "Organisations — DGM view (read-only)" : "Organisations"} sub={isDgm ? "You cannot change anything. This builds trust." : "Platform control: clients, money, people, permissions. View-switching is private — never audited for others."}>
+    <PageHeader icon={isDgm ? Eye : ShieldCheck} title="Organisations" sub={isDgm ? "View-only: client status and collection. No write controls exist here." : "Every client, every rupee, every permission — tap any organisation for its full picture."}
       stats={[
         { icon: Building2, label: "Organisations", value: orgs.length, sub: `${counts.paid} paid · ${counts.trial} trial` },
         { icon: Users, label: "Students", value: totalStudents, sub: `${totalTeachers} teachers` },
-        { icon: Wallet, label: "Revenue 30d", value: fmtRs(rev30), sub: `all-time ${fmtRs(totalRev)}` },
+        { icon: Wallet, label: "Revenue (30d)", value: fmtRs(rev30), sub: `all-time ${fmtRs(totalRev)}` },
         { icon: Clock3, label: "Trials ending ≤7d", value: trialsExpiring, sub: counts.overdue ? `${counts.overdue} overdue` : "none overdue", },
       ]}
       actions={isSuper ? <><AddBtn onClick={openOrg}>New organisation</AddBtn><button className="btn ghost" style={{ color: "#fff", borderColor: "rgba(255,255,255,.45)", background: "rgba(255,255,255,.08)" }} onClick={() => openPay("")}><Wallet size={16} /> Record payment</button></> : null} />
@@ -251,7 +251,7 @@ export default function Admin() {
     <div className="card"><ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.9 }}><li>Create organisation with 14-day trial.</li><li>Ask school to sign up principal (or create TEST-style account and hand over).</li><li>Switch privately into the school → check classes, sample students, timetable.</li><li>Show: attendance one-tap, fee receipt, WhatsApp absent message, parent QR card.</li><li>When paid: Apply days (+30/365) here. DGM sees status + collection, nothing else.</li></ol></div>
     </>}
 
-    {isSuper ? <FAB onClick={openOrg} label="New org" icon={SquarePlus} /> : null}
+    {null}
 
     {/* Org detail drawer */}
     <Drawer open={!!drawerOrg} onClose={() => setDrawerOrg(null)} title={drawerOrg?.name || ""} sub={drawerOrg ? `${drawerOrg.org_type || ""}${drawerOrg.city ? " · " + drawerOrg.city : ""} · ${statusOf(drawerOrg)}` : undefined} icon={Building2}
@@ -266,8 +266,8 @@ export default function Admin() {
           <div><div className="small muted">Teachers</div><b className="num">{teachBy.get(drawerOrg.id) || 0}</b></div>
           <div><div className="small muted">Classes</div><b className="num">{clsBy.get(drawerOrg.id) || 0}</b></div>
           <div><div className="small muted">People</div><b className="num">{peopleBy.get(drawerOrg.id) || 0}</b></div>
-          <div><div className="small muted">Fees collected</div><b className="num">{fmtRs(feesByOrg.get(drawerOrg.id) || 0)}</b></div>
-          <div><div className="small muted">Plan revenue</div><b className="num">{fmtRs(revByOrg.get(drawerOrg.id) || 0)}</b></div>
+          <div><div className="small muted">Student fees collected (all-time)</div><b className="num">{fmtRs(feesByOrg.get(drawerOrg.id) || 0)}</b></div>
+          <div><div className="small muted">Platform plan revenue (all-time)</div><b className="num">{fmtRs(revByOrg.get(drawerOrg.id) || 0)}</b></div>
         </div>
         <div className="card" style={{ marginTop: 14, background: "#fbfaf6" }}>
           <div className="row-item"><span className="small muted">Status</span><span className={`badge ${statusTone(drawerOrg)}`}>{statusOf(drawerOrg)}</span></div>

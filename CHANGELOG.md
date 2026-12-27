@@ -19,3 +19,6 @@ Gender (male/female/not-set) + optional per-class gender_mode (mixed/boys/girls)
 
 ## v3.2 — AUTH FIX + anti-slop redesign (URGENT)
 Root cause of "Invalid login credentials": raw-SQL users had instance_id NULL + NULL token columns (GoTrue lookup/scan failures). Fixed all 56 test accounts; proven 56/56 live HTTP 200 via real Auth API calls (auth_test_results table, scripts/auth-smoke.mjs guard). Auth site_url set to production. Redesign to reference level: premium split login with one-tap test chips, grouped icon sidebar + collapse, Ctrl+K palette, notifications centre, hero stats with deltas/sparklines, attendance/fees/campus charts, Smart Insights linking into records, Students grid/list/board, Class + Teacher detail pages with inline edit, timetable visual blocks, Super-Admin-only private view pills. Before/after screenshots PC+mobile in release notes.
+
+## v3.2.1 — resume verification + 3 fixes
+Fresh live proof on v3.2.0: 56/56 sign-ins HTTP 200 + 7 JWT->profile portal archetypes correct (SA/DGM/principal/department/teacher/solo/second-org). Fixes: Fees pending count now paid-vs-due per student (was 0 beside Rs 397,500); Students view toggle uses Lucide icons; login routes by profile role to /dgm. Post-deploy re-proof 56/56 on v3.2.1 production (same permanent link).

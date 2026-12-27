@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useState } from "react"; import Link from "next/link"; import { useParams } from "next/navigation"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { fetchAll, className } from "@/lib/data"; import { supabase } from "@/lib/supabase"; import { ROLES } from "@/lib/roles"; import { CalendarRange, Users, PencilLine, ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react"; import Link from "next/link"; import { useParams } from "next/navigation"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { fetchAll, className } from "@/lib/data"; import { supabase } from "@/lib/supabase"; import { ROLES } from "@/lib/roles"; import { CalendarRange, Users, PencilLine, ChevronRight, CircleCheck, CircleAlert } from "lucide-react";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 export default function TeacherDetail() {
-  const { id } = useParams() as any; const { profile, scopeOrg, ownerId, canWrite } = useApp(); const [d, setD] = useState<any>(null); const [msg, setMsg] = useState(""); const [name, setName] = useState(""); const [campPref, setCampPref] = useState("all");
+  const { id } = useParams() as any; const { profile, scopeOrg, ownerId, canWrite } = useApp(); const [d, setD] = useState<any>(null); const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [name, setName] = useState(""); const [campPref, setCampPref] = useState("all");
   const load = () => fetchAll(scopeOrg(), ownerId(), profile).then((x) => { setD(x); const t = x.profiles.find((y: any) => y.id === id); if (t) { setName(t.full_name || ""); setCampPref(t.campus_pref || "all"); } });
   useEffect(() => { if (profile) load(); }, [profile]); // eslint-disable-line
   if (!d) return <Gate><Shell title="Teacher"><div className="skel" style={{ height: 180 }} /></Shell></Gate>;
@@ -13,9 +13,9 @@ export default function TeacherDetail() {
   const classIds = [...new Set([...myAssign.map((a: any) => a.class_id), ...mySlots.map((s: any) => s.class_id)].filter(Boolean))];
   const studCount = d.students.filter((s: any) => classIds.includes(s.class_id)).length;
   const dow = new Date().getDay() || 7; const todaySlots = mySlots.filter((s: any) => s.day_of_week === dow);
-  async function save(e: any) { e.preventDefault(); const { error } = await supabase.from("profiles").update({ full_name: name, campus_pref: campPref }).eq("id", id); if (error) { setMsg(error.message); return; } await audit(profile, scopeOrg(), "teacher_edited", "teacher", name); setMsg("Teacher saved."); load(); }
+  async function save(e: any) { e.preventDefault(); setErr(""); const { error } = await supabase.from("profiles").update({ full_name: name, campus_pref: campPref }).eq("id", id); if (error) { setErr(error.message); return; } await audit(profile, scopeOrg(), "teacher_edited", "teacher", name); setMsg("Teacher saved."); load(); }
   return <Gate><Shell title={t.full_name} sub={`${ROLES[t.role]?.label || t.role} · ${t.department_id ? "department member" : "no department"} · campus view: ${t.campus_pref || "all"}`}>
-    {msg ? <div className="card" style={{ marginBottom: 12, borderColor: "var(--ok)" }}>{msg}</div> : null}
+    {msg ? <div className="msgbar"><CircleCheck size={18}/><span>{msg}</span></div> : null}{err ? <div className="msgbar err"><CircleAlert size={18}/><span>{err}</span></div> : null}
     <div className="card" style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
       <span className="avatar" style={{ width: 60, height: 60, fontSize: 20 }}>{(t.full_name || "?").split(" ").map((w: string) => w[0]).slice(0, 2).join("")}</span>
       <div style={{ flex: 1, minWidth: 200 }}><div className="serif" style={{ fontSize: 22, fontWeight: 800 }}>{t.full_name}</div>
@@ -27,14 +27,14 @@ export default function TeacherDetail() {
       </div>
     </div>
     <div className="grid g2" style={{ marginTop: 16, alignItems: "start" }}>
-      <div className="card"><h3 style={{ marginTop: 0 }}>Today&apos;s lectures</h3>
+      <div className="card"><h3 style={{ marginTop: 0 }}><CalendarRange size={17} style={{ verticalAlign: -3 }} /> Today&apos;s lectures</h3>
         {todaySlots.length ? todaySlots.map((s: any) => <Link key={s.id} href={`/classes/${s.class_id}`} className="tt-block today lift" style={{ marginBottom: 8 }}><div className="small muted">Period {s.period} · {s.start_time}-{s.end_time}</div><b>{className(d.classes, s.class_id)}</b><div className="small">{d.subjects.find((x: any) => x.id === s.subject_id)?.name || ""}</div></Link>) : <p className="muted small">No lectures today. <Link href="/timetable">Open timetable →</Link></p>}
         <h3><CalendarRange size={17} style={{ verticalAlign: -3 }} /> Full week</h3>
-        {mySlots.length ? mySlots.map((s: any) => <div key={s.id} className="between small" style={{ borderBottom: "1px solid var(--line)", padding: "6px 0" }}><span><span className="badge">{DAYS[(s.day_of_week || 1) - 1]} · P{s.period}</span> <Link href={`/classes/${s.class_id}`}>{className(d.classes, s.class_id)}</Link></span><span className="muted">{d.subjects.find((x: any) => x.id === s.subject_id)?.name || ""} · {s.start_time}-{s.end_time}</span></div>) : <p className="muted small">No timetable slots assigned yet.</p>}
+        {mySlots.length ? mySlots.map((s: any) => <div key={s.id} className="row-item small"><span><span className="badge">{DAYS[(s.day_of_week || 1) - 1]} · P{s.period}</span> <Link href={`/classes/${s.class_id}`}>{className(d.classes, s.class_id)}</Link></span><span className="muted">{d.subjects.find((x: any) => x.id === s.subject_id)?.name || ""} · {s.start_time}-{s.end_time}</span></div>) : <p className="muted small">No timetable slots assigned yet.</p>}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div className="card"><h3 style={{ marginTop: 0 }}><Users size={17} style={{ verticalAlign: -3 }} /> Assigned classes ({classIds.length})</h3>
-          {classIds.length ? classIds.map((cid: string) => { const c = d.classes.find((x: any) => x.id === cid); const subs = [...new Set(myAssign.filter((a: any) => a.class_id === cid).map((a: any) => d.subjects.find((x: any) => x.id === a.subject_id)?.name).filter(Boolean))]; const n = d.students.filter((s: any) => s.class_id === cid).length; return c ? <div key={cid} className="between" style={{ borderBottom: "1px solid var(--line)", padding: "8px 0" }}><span><Link href={`/classes/${cid}`}><b>{c.name} {c.section}</b></Link> <span className="muted small">{subs.join(", ") || "in-charge"}</span></span><span className="badge">{n} students</span></div> : null; }) : <p className="muted small">No classes assigned yet — principal/HR can assign from Timetable.</p>}
+          {classIds.length ? classIds.map((cid: string) => { const c = d.classes.find((x: any) => x.id === cid); const subs = [...new Set(myAssign.filter((a: any) => a.class_id === cid).map((a: any) => d.subjects.find((x: any) => x.id === a.subject_id)?.name).filter(Boolean))]; const n = d.students.filter((s: any) => s.class_id === cid).length; return c ? <div key={cid} className="row-item"><span><Link href={`/classes/${cid}`}><b>{c.name} {c.section}</b></Link> <span className="muted small">{subs.join(", ") || "in-charge"}</span></span><span className="badge">{n} students</span></div> : null; }) : <p className="muted small">No classes assigned yet — principal/HR can assign from Timetable.</p>}
           <p className="small" style={{ marginTop: 8 }}><Link href="/timetable">Open timetable <ChevronRight size={14} /></Link></p>
         </div>
         {canWrite ? <form className="card" onSubmit={save}><h3 style={{ marginTop: 0 }}><PencilLine size={17} style={{ verticalAlign: -3 }} /> Edit teacher (right here)</h3>

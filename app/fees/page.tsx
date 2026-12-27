@@ -13,7 +13,7 @@ import { Wallet, Receipt, Printer, MessageCircle, Bell, CalendarDays, Users, Cir
 const KIND_LABEL: Record<string, string> = { monthly: "Monthly fee", partial: "Partial payment", installment: "Installment", upfront: "X-month upfront" };
 
 export default function Fees() {
-  const { profile, org, scopeOrg, ownerId, refreshOrg, canWrite } = useApp();
+  const { profile, org, scopeOrg, ownerId, refreshOrg, canWrite, can } = useApp();
   const toast = useToast();
   const [d, setD] = useState<any>(null);
   const [f, setF] = useState<any>({ student_id: "", amount: "", kind: "monthly", month_label: "", note: "" });
@@ -61,7 +61,7 @@ export default function Fees() {
         { icon: Wallet, label: "This month", value: fmtRs(mSum), sub: today.slice(0, 7) },
         { icon: Users, label: "Due now", value: fmtRs(dueTotal), sub: `${dueList.length} student(s) pending` },
       ]}
-      actions={canWrite ? <AddBtn onClick={openCollect}>Take fee</AddBtn> : null} />
+      actions={canWrite && can("fees", "collect") ? <AddBtn onClick={openCollect}>Take fee</AddBtn> : null} />
 
     <div className="card lift"><div className="between" style={{ flexWrap: "wrap", gap: 10 }}>
       <span className="card-title" style={{ margin: 0 }}><Bell size={19} /> Fee reminders (org)</span>
@@ -99,7 +99,7 @@ export default function Fees() {
       {!d.fees.length ? <div className="empty" style={{ border: 0, padding: "18px 10px" }}><b>No collections yet</b></div> : null}
     </div>
 
-    {canWrite ? <FAB onClick={openCollect} label="Take fee" icon={HandCoins} /> : null}
+    {canWrite && can("fees", "collect") ? <FAB onClick={openCollect} label="Take fee" icon={HandCoins} /> : null}
 
     <Modal open={open} onClose={() => setOpen(false)} title="Take fee" sub="A numbered receipt is created instantly." icon={Receipt} locked={busy}
       footer={<><button className="btn ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={collect} disabled={busy}><Receipt size={17} />{busy ? "Saving…" : "Collect & receipt"}</button></>}>

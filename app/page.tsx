@@ -4,7 +4,7 @@ import { Users, CalendarCheck2, Wallet, UserCheck, TriangleAlert, FileWarning, G
 import { supabase } from "@/lib/supabase";
 
 export default function Home() {
-  const { profile, org, scopeOrg, ownerId, effectiveOrgId } = useApp(); const [d, setD] = useState<any>(null); const [showGraphs, setShowGraphs] = useState(true);
+  const { profile, org, scopeOrg, ownerId, effectiveOrgId, can } = useApp(); const feesView = can("fees", "view"); const [d, setD] = useState<any>(null); const [showGraphs, setShowGraphs] = useState(true);
   const [plat, setPlat] = useState<any>(null);
   useEffect(() => { if (profile) fetchAll(scopeOrg(), ownerId(), profile).then(setD); }, [profile, scopeOrg()]); // eslint-disable-line
   useEffect(() => { if (profile?.role === "super_admin" && !effectiveOrgId) {
@@ -94,7 +94,7 @@ export default function Home() {
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 20 }}>
         <Link href="/students" className="kpi" style={{ textDecoration: "none" }} title="Open students"><span className="k-label"><Users size={13} style={{ verticalAlign: -2 }} /> Active students</span><span className="k-value">{calc.activeCount}</span><span className="small" style={{ color: "#a9cbc0" }}>in {d.classes.length} classes →</span></Link>
         <Link href="/attendance" className="kpi" style={{ textDecoration: "none" }} title="Open attendance"><span className="k-label"><CalendarCheck2 size={13} style={{ verticalAlign: -2 }} /> Present today</span><span className="k-value">{calc.pctToday !== null ? `${Math.round(calc.pctToday * 10) / 10}%` : "—"}</span><span className="k-delta">{calc.markedToday ? `${calc.presentToday} of ${calc.markedToday} marked` : "attendance not marked yet"}{attDelta !== null ? <> · <span className={attDelta >= 0 ? "delta-up" : "delta-down"}>{attDelta > 0 ? "+" : ""}{attDelta}% vs yesterday</span></> : null}</span><Sparkline data={calc.trend.map((t: any) => t.value)} /></Link>
-        <Link href="/fees" className="kpi" style={{ textDecoration: "none" }} title="Open fee desk"><span className="k-label"><Wallet size={13} style={{ verticalAlign: -2 }} /> Collected this month</span><span className="k-value">{fmtRs(calc.feesMonth)}</span><span className="k-delta">{feeDelta !== null ? <span className={feeDelta >= 0 ? "delta-up" : "delta-down"}>{feeDelta > 0 ? "+" : ""}{feeDelta}% vs last month</span> : <span style={{ color: "#a9cbc0" }}>today {fmtRs(calc.feesToday)}</span>}</span></Link>
+        {feesView ? <Link href="/fees" className="kpi" style={{ textDecoration: "none" }} title="Open fee desk"><span className="k-label"><Wallet size={13} style={{ verticalAlign: -2 }} /> Collected this month</span><span className="k-value">{fmtRs(calc.feesMonth)}</span><span className="k-delta">{feeDelta !== null ? <span className={feeDelta >= 0 ? "delta-up" : "delta-down"}>{feeDelta > 0 ? "+" : ""}{feeDelta}% vs last month</span> : <span style={{ color: "#a9cbc0" }}>today {fmtRs(calc.feesToday)}</span>}</span></Link> : null}
         <Link href="/hr" className="kpi" style={{ textDecoration: "none" }} title="Open HR"><span className="k-label"><UserCheck size={13} style={{ verticalAlign: -2 }} /> Teachers present</span><span className="k-value">{calc.teachersPresent}</span><span className="small" style={{ color: "#a9cbc0" }}>marked attendance today</span></Link>
       </div>
     </div>
@@ -131,12 +131,12 @@ export default function Home() {
         {calc.absentToday.length ? calc.absentToday.slice(0, 3).map((s: any) => <div key={s.id} className="small"><Link href={`/students/${s.id}`}>{s.full_name}</Link> <span className="muted">· {className(d.classes, s.class_id)}</span></div>) : <p className="small muted">Nobody absent — or attendance not marked yet.</p>}
         <div className="row" style={{ marginTop: 8 }}><Link className="btn small ghost" href="/attendance">Mark attendance <ChevronRight size={14} /></Link>{calc.absentToday.length ? <Link className="btn small gold" href="/whatsapp">WhatsApp parents</Link> : null}</div>
       </div></div>
-      <div className="card lift insight"><span className="i-icon amber"><Wallet size={21} /></span><div style={{ flex: 1, minWidth: 0 }}>
+      {feesView ? <div className="card lift insight"><span className="i-icon amber"><Wallet size={21} /></span><div style={{ flex: 1, minWidth: 0 }}>
         <div className="between"><b>Fees pending</b><span className="badge warn">{calc.pendingStudents.length} students</span></div>
         <div style={{ fontSize: 22, fontWeight: 800 }} className="num">{fmtRs(calc.pendingAmount)}</div>
         <p className="small muted">still to collect this month</p>
         <div className="row" style={{ marginTop: 8 }}><Link className="btn small ghost" href="/fees">Open fee desk <ChevronRight size={14} /></Link></div>
-      </div></div>
+      </div></div> : null}
       <div className="card lift insight"><span className="i-icon gold"><FileWarning size={21} /></span><div style={{ flex: 1, minWidth: 0 }}>
         <div className="between"><b>Weak students</b><span className="badge gold">avg &lt; 55%</span></div>
         {calc.weak.length ? calc.weak.map((x: any) => <div key={x.s.id} className="small"><Link href={`/students/${x.s.id}`}>{x.s.full_name}</Link> <span className="muted">· average {Math.round(x.avg)}%</span></div>) : <p className="small muted">No weak averages recorded yet.</p>}
@@ -156,11 +156,11 @@ export default function Home() {
         {calc.chronic.length ? calc.chronic.map((x: any) => <div key={x.s.id} className="small"><Link href={`/students/${x.s.id}?tab=attendance`}>{x.s.full_name}</Link> <span className="muted">· {x.n} days absent · {className(d.classes, x.s.class_id)}</span></div>) : <p className="small muted">Nobody at 5+ absences.</p>}
         <div className="row" style={{ marginTop: 8 }}>{calc.chronic.length ? <Link className="btn small gold" href="/whatsapp">WhatsApp parents</Link> : null}</div>
       </div></div>
-      <div className="card lift insight"><span className="i-icon gold"><HandCoins size={21} /></span><div style={{ flex: 1, minWidth: 0 }}>
+      {feesView ? <div className="card lift insight"><span className="i-icon gold"><HandCoins size={21} /></span><div style={{ flex: 1, minWidth: 0 }}>
         <div className="between"><b>Top fee defaulters</b><span className="badge warn">{calc.pendingStudents.length} pending</span></div>
         {calc.topDefaulters.length ? calc.topDefaulters.map((x: any) => <div key={x.s.id} className="small"><Link href={`/students/${x.s.id}?tab=fees`}>{x.s.full_name}</Link> <span className="muted">· due <b className="num">{fmtRs(x.due)}</b></span></div>) : <p className="small muted">Everyone is fee-clear this month.</p>}
         <div className="row" style={{ marginTop: 8 }}><Link className="btn small ghost" href="/fees">Open fee desk <ChevronRight size={14} /></Link></div>
-      </div></div>
+      </div></div> : null}
       <div className="card lift insight"><span className="i-icon "><CalendarRange size={21} /></span><div style={{ flex: 1, minWidth: 0 }}>
         <div className="between"><b>Timetable clashes today</b><span className={`badge ${calc.clashes ? "bad" : "ok"}`}>{calc.clashes ? calc.clashes : "clear"}</span></div>
         <p className="small muted">{calc.clashes ? "A teacher has two lectures in the same period today — fix from the Timetable." : "No teacher is double-booked today."}</p>

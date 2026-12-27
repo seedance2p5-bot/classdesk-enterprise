@@ -6,8 +6,8 @@ import Shell from "@/components/Shell";
 import { useApp, audit } from "@/lib/store";
 import { fetchAll } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
-import { Modal, Field, PageHeader, AddBtn, FAB, EmptyState, SkeletonCards, SkeletonHero, Avatar, IconAction, useToast } from "@/components/ui";
-import { BookOpen, BookMarked, TriangleAlert, NotebookPen, SquarePlus, CheckCheck, CircleAlert, Search } from "lucide-react";
+import { Modal, Field, PageHeader, AddBtn, FAB, EmptyState, SkeletonCards, SkeletonHero, Avatar, IconAction, useToast, Drawer } from "@/components/ui";
+import { BookOpen, BookMarked, TriangleAlert, NotebookPen, SquarePlus, CheckCheck, CircleAlert, Search, Eye } from "lucide-react";
 
 export default function Library() {
   const { profile, scopeOrg, ownerId, canWrite } = useApp();
@@ -16,7 +16,7 @@ export default function Library() {
   const [q, setQ] = useState("");
   const [bf, setBf] = useState<any>({ title: "", author: "", copies: 1 });
   const [sel, setSel] = useState<any>({ book_id: "", student_id: "" });
-  const [bookOpen, setBookOpen] = useState(false); const [issueOpen, setIssueOpen] = useState(false);
+  const [bookOpen, setBookOpen] = useState(false); const [issueOpen, setIssueOpen] = useState(false); const [drawerBook, setDrawerBook] = useState<any>(null);
   const [busy, setBusy] = useState(false); const [berr, setBerr] = useState(""); const [ierr, setIerr] = useState("");
 
   const load = () => fetchAll(scopeOrg(), ownerId(), profile).then(setD);
@@ -88,7 +88,7 @@ export default function Library() {
               <span className="ec-meta">{b.author || "Unknown author"}</span>
               <span className="ec-badges"><span className={`badge num ${av === 0 ? "bad" : av <= 1 ? "warn" : "ok"}`}>{av} of {b.copies} available</span></span>
             </span>
-            {canWrite && av > 0 ? <IconAction onClick={() => openIssue(b.id)} label={`Issue “${b.title}”`} icon={NotebookPen} /> : null}
+            <IconAction onClick={() => setDrawerBook(b)} label={`Details “${b.title}”`} icon={Eye} />{canWrite && av > 0 ? <IconAction onClick={() => openIssue(b.id)} label={`Issue “${b.title}”`} icon={NotebookPen} /> : null}
           </div>); })}
       </div>}
 
@@ -124,5 +124,20 @@ export default function Library() {
         <button type="submit" style={{ display: "none" }} aria-hidden="true" tabIndex={-1} />
       </form>
     </Modal>
-  </Shell></Gate>;
+  
+    <Drawer open={!!drawerBook} onClose={() => setDrawerBook(null)} title={drawerBook?.title || ""} sub={drawerBook ? `${drawerBook.author || "Unknown author"}` : undefined} icon={BookOpen}
+      footer={<>{drawerBook && canWrite ? <button className="btn gold" onClick={() => { setDrawerBook(null); openIssue(drawerBook.id); }}><NotebookPen size={15} /> Issue this book</button> : null}<span style={{ flex: 1 }} /><button className="btn ghost" onClick={() => setDrawerBook(null)}>Close</button></>}>
+      {drawerBook ? (() => { const outs = (d.issues || []).filter((x: any) => x.book_id === drawerBook.id && !x.returned_at); const av2 = Math.max(0, Number(drawerBook.copies) - outs.length); return <div>
+        <div className="grid g3">
+          <div><div className="small muted">Copies</div><b className="num">{drawerBook.copies}</b></div>
+          <div><div className="small muted">Available</div><b className="num">{av2}</b></div>
+          <div><div className="small muted">Out now</div><b className="num">{outs.length}</b></div>
+        </div>
+        <div className="card-title" style={{ marginTop: 16 }}><NotebookPen size={17} /> Currently out</div>
+        {outs.length ? outs.map((x: any) => { const od = (Date.now() - new Date(x.issued_at).getTime()) > 14 * 864e5; const stu = d.students.find((s: any) => s.id === x.student_id); return (
+          <div key={x.id} className="row-item"><span className="small"><b>{stu ? <Link className="linkname" href={`/students/${stu.id}`}>{stu.full_name}</Link> : "Student"}</b> <span className="muted num">since {String(x.issued_at).slice(0, 10)}</span> {od ? <span className="badge bad">overdue</span> : <span className="badge num">{Math.max(0, 14 - Math.floor((Date.now() - new Date(x.issued_at).getTime()) / 864e5))}d left</span>}</span>{canWrite ? <button className="btn small" onClick={() => ret(x.id)}><CheckCheck size={14} /> Return</button> : null}</div>); })
+          : <p className="muted small">Every copy is on the shelf.</p>}
+      </div>; })() : null}
+    </Drawer>
+</Shell></Gate>;
 }

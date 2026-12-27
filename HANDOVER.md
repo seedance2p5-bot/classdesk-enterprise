@@ -12,7 +12,7 @@
 - teacher@classdesk.test · library@classdesk.test · transport@classdesk.test
 - solo@classdesk.test (solo teacher, own students)
 - teacher2@classdesk.test (second org — isolation test)
-College demo logins (password Test@1234): principal.college@ · hod.medical@ · hod.ics@ · hod.eng@ · hr.college@ · accountant.college@ · exam.college@ · reception.college@ · library.college@ · transport.college@ · t.english@ t.urdu@ t.islamiyat@ t.pakstudies@ t.computer@ t.physics@ t.maths@ t.biology@ t.chemistry@ t.statistics@classdesk.test (subject teachers). Demo College = Inter Part1/2 × Medical/ICS/Engineering × Summer Camp (starts 2026-06-15 / 2026-06-22) + Regular, 216 SAMPLE students.
+College demo logins (password Test@1234): principal.college@ · hod.medical@ · hod.ics@ · hod.eng@ · hr.college@ · accountant.college@ · exam.college@ · reception.college@ · library.college@ · transport.college@ · t.english@ t.urdu@ t.islamiyat@ t.pakstudies@ t.computer@ t.physics@ t.maths@ t.biology@ t.chemistry@ t.statistics@classdesk.test (subject teachers). Demo College v3 (one college, two campuses): Boys campus 08:00-14:00 + Girls campus 09:00-15:00. Inter Part1/2 × Medical/ICS/Engineering × Summer Camp (2026-06-15 / 2026-06-22) + Regular × Boys/Girls = 24 classes, 528 students (264+264). 33 teacher accounts (3-4 per subject: t.english@, t.english2@... t.statistics3@classdesk.test), zero double-booking. Principal/departments: use the Campus switcher in the top bar. Super Admin can Inject/Remove Demo Data on the Super Admin page anytime.
 Parent demo links: /p/sample-parent-ali · /p/demo-college-p111 (first college batch first student)
 
 ## Try in 5 minutes

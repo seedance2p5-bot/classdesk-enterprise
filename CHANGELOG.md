@@ -10,3 +10,6 @@ Complete multi-tenant ClassDesk Enterprise: Supabase RLS org isolation, all role
 
 ## v2.0 — Maximum demo enterprise dataset
 Demo College (216 students, 12 batches, 10 subjects/teachers, full attendance/tests/fees/timetable/diary), Demo School, solo-teacher demo, role-accurate teacher scoping, departments+permissions seeded. Production: https://classdesk-enterprise.vercel.app (auto-deploy on main).
+
+## v3.0 — Campus college hierarchy (Phase 3)
+One college, two campuses (Boys 08:00-14:00 / Girls 09:00-15:00) as partitions (migration 0006 campus fields + RLS my_campus() + app switcher for Principal/departments). 24 classes, 528 students (264 per campus), 33 teacher accounts (3-4 per subject, incl. Statistics), zero teacher double-booking verified, full timetables/attendance/tests/fees/diary. Department accounts (Accounts/HR/Admissions/Library/Transport) see their domain (+principal grants). Demo inject/remove in trial+paid, Super Admin inject anytime; real-row survival re-proven at scale (demo_proof_log).

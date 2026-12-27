@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { supabase } from "@/lib/supabase"; import { ROLES, PERMISSIONS, DEPARTMENTS } from "@/lib/roles";
+import { addDemoData, removeDemoData, demoStudentCount } from "@/lib/demo";
 export default function Admin(){
  const {profile}=useApp(); const [orgs,setOrgs]=useState<any[]>([]); const [profiles,setProfiles]=useState<any[]>([]); const [msg,setMsg]=useState(""); const [nf,setNf]=useState<any>({name:"",org_type:"tuition_centre",city:"",trial_days:14}); const [pay,setPay]=useState<any>({organization_id:"",amount:0,days_delta:30,note:""});
  const isSuper=profile?.role==="super_admin"; const isDgm=profile?.role==="sub_super_admin";
@@ -35,6 +36,7 @@ export default function Admin(){
    <div><label>Days add (+30) or reduce (-5)</label><input className="inp" type="number" value={pay.days_delta} onChange={e=>setPay({...pay,days_delta:e.target.value})}/></div>
    <div><label>Note</label><input className="inp" value={pay.note} onChange={e=>setPay({...pay,note:e.target.value})}/></div></div>
    <button className="btn gold" style={{marginTop:12}}>Apply days</button></form></>:null}
+  {isSuper?<div className="card" style={{marginTop:16}}><b>Demo data — Super Admin inject (anytime)</b><p className="small muted">Switch into an organisation above (private), then inject demo there. Removal deletes only is_demo rows; real accounts/data stay untouched. Counts update after action.</p><DemoBtns/></div>:null}
   <h2>People & permissions</h2><div className="card" style={{overflowX:"auto"}}><table><thead><tr><th>Name</th><th>Role</th><th>Org</th><th>Audit-below</th><th>Permissions</th>{isSuper?<th>Actions</th>:null}</tr></thead><tbody>
   {profiles.map(p=><tr key={p.id}><td><b>{p.full_name}</b> {p.is_test?<span className="badge gold">TEST</span>:null}<div className="small muted">{p.email}</div></td><td>{ROLES[p.role]?.label||p.role} (L{p.level})</td><td className="small">{orgs.find(o=>o.id===p.organization_id)?.name||"—"}</td>
    <td>{p.can_see_audit_below?"Yes":"No"}{isSuper?<button className="btn small ghost" onClick={()=>toggleAudit(p)}>{p.can_see_audit_below?"Remove":"Assign"}</button>:null}</td>
@@ -43,4 +45,10 @@ export default function Admin(){
   <h2>Departments (maximum set)</h2><div className="card"><div className="row">{DEPARTMENTS.map(d=><span key={d} className="badge">{d}</span>)}</div><p className="small muted">Seeded per organisation in SAMPLE data. Department permissions use the matrix above.</p></div>
   <h2>Guide schools (Super Admin checklist)</h2><div className="card small"><ol style={{margin:0,paddingLeft:18}}><li>Create organisation with 14-day trial.</li><li>Ask school to sign up principal (or create TEST-style account and hand over).</li><li>Switch privately into the school → check classes, sample students, timetable.</li><li>Show: attendance one-tap, fee receipt, WhatsApp absent message, parent QR card.</li><li>When paid: Apply days (+30/365) here. DGM sees status + collection, nothing else.</li></ol></div>
  </Shell></Gate>;
+}
+
+function DemoBtns(){
+ const {scopeOrg,ownerId}=useApp(); const [n,setN]=useState<number|null>(null); const [m,setM]=useState("");
+ const load=()=>demoStudentCount(scopeOrg(),ownerId()).then(setN); useEffect(()=>{load()},[scopeOrg()]);
+ return <div><div className="small">Demo students in current view: <b>{n===null?"…":n}</b></div>{m?<p>{m}</p>:null}<div className="row" style={{marginTop:8}}><button className="btn gold" onClick={async()=>{const r=await addDemoData(scopeOrg(),ownerId()); setM(r.msg); load();}}>Inject Demo Data</button><button className="btn danger" onClick={async()=>{if(!confirm("Remove demo data only? Real rows stay."))return; try{const r=await removeDemoData(scopeOrg(),ownerId()); setM(r.msg);}catch(e:any){setM(e.message);} load();}}>Remove Demo Data</button></div></div>;
 }

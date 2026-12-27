@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { fetchAll, className } from "@/lib/data"; import { supabase } from "@/lib/supabase";
-import { classSuffix } from "@/lib/flex";
+import { classSuffix } from "@/lib/flex"; import Link from "next/link";
 const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 export default function Timetable(){
  const {profile,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [f,setF]=useState<any>({class_id:"",subject_id:"",teacher_id:"",room_id:"",day_of_week:1,period:1,start_time:"08:00",end_time:"08:45"}); const [msg,setMsg]=useState("");
@@ -15,11 +15,20 @@ export default function Timetable(){
   if(error){setMsg(error.message);return;} await audit(profile,scopeOrg(),"timetable_added","slot",`${DAYS[f.day_of_week-1]} P${f.period}`); setMsg("Lecture saved."); load(); }
  async function del(id:string){ await supabase.from("timetable_slots").delete().eq("id",id); load(); }
  if(!d) return <Gate><Shell title="Timetable"><p className="muted">Loading…</p></Shell></Gate>;
+ const SUBJ_COLORS=["#0e6e63","#c9a227","#1759a6","#7a4fa3","#b35c1e","#157347","#a33b5e","#3f6b7a"];
+ const subjColor=(sid:any)=>{const i=d.subjects.findIndex((x:any)=>x.id===sid); return SUBJ_COLORS[Math.max(0,i)%SUBJ_COLORS.length];};
+ const isClash=(s:any)=>d.slots.some((x:any)=>x.id!==s.id&&x.day_of_week===s.day_of_week&&x.period===s.period&&(x.teacher_id===s.teacher_id&&s.teacher_id||x.class_id===s.class_id&&s.class_id));
+ const Block=({s,mini}:{s:any;mini?:boolean})=><div className={`tt-block${s.day_of_week===dowToday?" today":""}${isClash(s)?" clash":""}`} style={{borderLeftColor:isClash(s)?"var(--bad)":subjColor(s.subject_id),minHeight:mini?0:"auto"}}>
+   <Link href={`/classes/${s.class_id}`} style={{color:"inherit",fontWeight:700}}>{className(d.classes,s.class_id)}</Link>
+   <div className="small">{d.subjects.find((x:any)=>x.id===s.subject_id)?.name||"—"}</div>
+   <div className="small muted">{s.teacher_id?<Link href={`/teachers/${s.teacher_id}`} style={{color:"inherit"}}>{d.profiles.find((x:any)=>x.id===s.teacher_id)?.full_name||"—"}</Link>:"—"}{d.rooms.find((r:any)=>r.id===s.room_id)?.name?` · ${d.rooms.find((r:any)=>r.id===s.room_id)?.name}`:""} · {s.start_time}-{s.end_time}{isClash(s)?<span className="badge bad" style={{marginLeft:6}}>clash</span>:null}</div></div>;
+
  const teachers=d.profiles.filter((p:any)=>["teacher","hod","class_incharge"].includes(p.role));
  const todaySlots=d.slots.filter((s:any)=>s.day_of_week===dowToday).sort((a:any,b:any)=>a.period-b.period);
+ 
  return <Gate><Shell title="Timetable" sub="Today first. Double-booking a teacher, class or room is stopped with a warning.">
   {msg?<div className="card" style={{marginBottom:12}}>{msg}</div>:null}
-  <h2 style={{marginTop:0}}>Today ({DAYS[dowToday-1]})</h2><div className="card">{todaySlots.length?todaySlots.map((s:any)=><div key={s.id} className="between" style={{padding:"6px 0",borderBottom:"1px solid var(--line)"}}><span><b>Period {s.period}</b> · {className(d.classes,s.class_id)} · {d.subjects.find((x:any)=>x.id===s.subject_id)?.name||""} · {d.profiles.find((p:any)=>p.id===s.teacher_id)?.full_name||"—"} · {d.rooms.find((r:any)=>r.id===s.room_id)?.name||""}</span><span className="muted small">{s.start_time}-{s.end_time}</span></div>):<p className="muted">No lectures today.</p>}</div>
+  <h2 style={{marginTop:0}}>Today ({DAYS[dowToday-1]}) — tap a block to open the class</h2>{todaySlots.length?<div className="grid g3">{todaySlots.map((s:any)=><div key={s.id}><div className="small muted" style={{marginBottom:4}}>Period {s.period}</div><Block s={s}/></div>)}</div>:<div className="card"><p className="muted">No lectures today.</p></div>}
   <form className="card" onSubmit={add} style={{marginTop:16}}><b>Add lecture</b><div className="grid g3">
    <div><label>Class</label><select className="inp" required value={f.class_id} onChange={e=>setF({...f,class_id:e.target.value})}><option value="">Choose…</option>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}{classSuffix(c)}</option>)}</select></div>
    <div><label>Subject</label><select className="inp" value={f.subject_id} onChange={e=>setF({...f,subject_id:e.target.value})}><option value="">Any</option>{d.subjects.map((s:any)=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
@@ -29,6 +38,6 @@ export default function Timetable(){
    <div><label>Period</label><input className="inp" type="number" min="1" max="10" value={f.period} onChange={e=>setF({...f,period:e.target.value})}/></div>
    <div><label>Time</label><div className="row"><input className="inp" type="time" value={f.start_time} onChange={e=>setF({...f,start_time:e.target.value})}/><input className="inp" type="time" value={f.end_time} onChange={e=>setF({...f,end_time:e.target.value})}/></div></div></div>
    <button className="btn" style={{marginTop:12}}>Save lecture (clash-checked)</button></form>
-  <h2>Week grid</h2><div className="card" style={{overflowX:"auto"}}><table><thead><tr><th>Day</th>{[1,2,3,4,5,6].map(p=><th key={p}>P{p}</th>)}</tr></thead><tbody>{DAYS.slice(0,6).map((day,di)=><tr key={day}><td><b>{day}</b></td>{[1,2,3,4,5,6].map(p=>{const s=d.slots.find((x:any)=>x.day_of_week===di+1&&x.period===p); return <td key={p} className="small">{s?<>{className(d.classes,s.class_id)}<br/>{d.subjects.find((x:any)=>x.id===s.subject_id)?.name||""} <button className="btn small danger noprint" onClick={()=>del(s.id)}>×</button></>:"—"}</td>;})}</tr>)}</tbody></table></div>
+  <h2>Week grid — first lecture in each cell (tap class/teacher names to open)</h2><div className="card" style={{overflowX:"auto"}}><table><thead><tr><th>Day</th>{[1,2,3,4,5,6].map(p=><th key={p}>P{p}</th>)}</tr></thead><tbody>{DAYS.slice(0,6).map((day,di)=><tr key={day}><td><b>{day}</b></td>{[1,2,3,4,5,6].map(p=>{const s=d.slots.find((x:any)=>x.day_of_week===di+1&&x.period===p); return <td key={p} className="small" style={{minWidth:150}}>{s?<><Block s={s} mini/> <button className="btn small danger noprint" style={{marginTop:4}} onClick={()=>del(s.id)}>Remove</button></>:<span className="muted">—</span>}</td>;})}</tr>)}</tbody></table></div>
  </Shell></Gate>;
 }

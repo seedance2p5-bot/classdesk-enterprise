@@ -1,35 +1,142 @@
 "use client";
-import Link from "next/link"; import { usePathname, useRouter } from "next/navigation"; import { useEffect, useState } from "react";
+import Link from "next/link"; import { usePathname, useRouter } from "next/navigation"; import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/lib/store"; import { supabase } from "@/lib/supabase"; import { ROLES } from "@/lib/roles";
-export default function Shell({children,title,sub}:{children:React.ReactNode;title:string;sub?:string}){
- const p=usePathname(); const r=useRouter(); const {profile,org,scopeOrg,effectiveOrgId,setEffectiveOrgId,viewRole,setViewRole,user}=useApp();
- const [q,setQ]=useState(""); const [camp,setCamp]=useState<string>(()=>{try{return sessionStorage.getItem("cd_campus")||"all"}catch{return "all"}}); const [hits,setHits]=useState<any[]>([]); const [orgs,setOrgs]=useState<any[]>([]);
- const isSuper=profile?.role==="super_admin"; const role=viewRole||profile?.role||"";
- const links=[["/","Dashboard"],["/students","Students"],["/attendance","Attendance"],["/tests","Tests"],["/results","Results"],["/fees","Fees"],["/timetable","Timetable"],["/whatsapp","WhatsApp"],["/announcements","Notices"],["/reports","Reports"],["/hr","HR"],["/admissions","Admissions"],["/library","Library"],["/transport","Transport"],["/exam","Exams"],["/audit","Audit log"],["/settings","Settings"]];
- if(isSuper) links.push(["/admin","Super Admin"]); if(profile?.role==="sub_super_admin") links.splice(1,links.length-1,["/dgm","DGM home"],["/admin","Clients & collection"]);
- const DOMAIN:Record<string,string[]>={accountant:["/","/students","/fees","/reports","/announcements","/settings"],reception:["/","/admissions","/students","/announcements","/settings"],library:["/","/library","/students","/settings"],transport:["/","/transport","/students","/settings"],hr:["/","/hr","/students","/timetable","/reports","/announcements","/settings"],exam_controller:["/","/tests","/results","/exam","/reports","/settings"],teacher:["/","/students","/attendance","/tests","/results","/timetable","/whatsapp","/announcements","/settings"],solo_teacher:["/","/students","/attendance","/tests","/results","/timetable","/whatsapp","/announcements","/settings"]};
- const domLinks=(!isSuper&&profile?.role&&DOMAIN[profile.role])?links.filter(([h])=>DOMAIN[profile.role].includes(h)):links;
- useEffect(()=>{ if(isSuper) supabase.from("organizations").select("id,name").order("name").then(({data})=>setOrgs(data||[])); },[isSuper]);
- useEffect(()=>{ if(q.length<2){setHits([]);return;} const oid=scopeOrg(); let query=supabase.from("students").select("id,full_name").ilike("full_name",`%${q}%`).limit(8); if(oid) query=query.eq("organization_id",oid); query.then(({data})=>setHits(data||[])); },[q]);
- if(!user) return <>{children}</>;
- return <div className="shell">
-  <aside className="sidebar">
-   <div style={{padding:"4px 12px 12px"}}><div style={{fontWeight:800,fontSize:18,color:"#fff"}}>ClassDesk</div><div className="small" style={{color:"#9fc6ba"}}>Enterprise register</div><div style={{borderTop:"2px solid var(--gold)",marginTop:10,paddingTop:8}} className="small">{org?.name||"—"}{org?.is_sample?" SAMPLE":""}</div></div>
-   <nav>{domLinks.map(([h,l])=><Link key={h} href={h} className={p===h?"on":""}>{l}</Link>)}</nav>
-   <div style={{padding:12}} className="small"><div>{profile?.full_name} {profile?.is_test?<span className="badge gold">TEST</span>:null}</div><div>{ROLES[role]?.label||role}</div>
-   <button className="btn small ghost" style={{marginTop:8}} onClick={async()=>{await supabase.auth.signOut(); r.push("/login");}}>Log out</button></div>
-  </aside>
-  <div>
-   <div className="cover noprint">
-    <div className="between"><div><h1 style={{color:"#fff",margin:0}}>{title}</h1>{sub?<div className="small" style={{color:"#cfe3dc"}}>{sub}</div>:null}</div>
-    <div style={{minWidth:200}}><input className="inp" placeholder="Search student…" value={q} onChange={e=>setQ(e.target.value)} />{hits.map(h=><div key={h.id}><Link href={`/students/${h.id}`} onClick={()=>setQ("")} style={{color:"#ffe9a8"}}>{h.full_name}</Link></div>)}</div></div>
-    {isSuper?<div className="row" style={{marginTop:12}}><span className="badge gold">Private view-switch — nobody sees this</span>
-     <select className="inp" style={{maxWidth:280}} value={effectiveOrgId||""} onChange={e=>setEffectiveOrgId(e.target.value||null)}><option value="">My own view (all orgs)</option>{orgs.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select>
-     <select className="inp" style={{maxWidth:220}} value={viewRole||""} onChange={e=>setViewRole(e.target.value||null)}><option value="">Real role</option>{Object.entries(ROLES).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}</select>
-     {(effectiveOrgId||viewRole)?<button className="btn small gold" onClick={()=>{setEffectiveOrgId(null);setViewRole(null);}}>Back to Abdullah view</button>:null}</div>:null}
-    {["principal","hr","accountant","exam_controller","reception","hod","class_incharge","library","transport","super_admin"].includes(profile?.role||"")?<div className="row" style={{marginTop:10}}><span className="badge gold">Campus</span><select className="inp" style={{maxWidth:220}} value={camp} onChange={e=>{setCamp(e.target.value); try{e.target.value==="all"?sessionStorage.removeItem("cd_campus"):sessionStorage.setItem("cd_campus",e.target.value)}catch{}; window.location.reload();}}><option value="all">All campuses (one college)</option><option value="boys">Boys campus only</option><option value="girls">Girls campus only</option></select><span className="small" style={{color:"#cfe3dc"}}>{org?.boys_timing?`Boys ${org.boys_timing}`:""} {org?.girls_timing?`· Girls ${org.girls_timing}`:""}</span></div>:null}
-   </div>
-   <main className="main">{children}</main>
-   <nav className="bottomnav">{[["/","Home"],["/students","Students"],["/attendance","Attend"],["/fees","Fees"],["/settings","More"]].map(([h,l])=><Link key={h} href={h} className={p===h?"on":""}>{l}</Link>)}</nav>
-  </div></div>;
+import { LayoutDashboard, Users, UserPlus, BriefcaseBusiness, CalendarCheck2, ClipboardList, Award, CalendarRange, GraduationCap, Wallet, ChartColumn, MessageCircle, Megaphone, BookOpen, Bus, ScrollText, Settings, ShieldCheck, Eye, Search, Bell, LogOut, PanelLeft, X, Home, MoreHorizontal, ChevronRight, RotateCcw, School, UserRound } from "lucide-react";
+
+const ICONS: Record<string, any> = { "/": LayoutDashboard, "/students": Users, "/hr": BriefcaseBusiness, "/admissions": UserPlus, "/attendance": CalendarCheck2, "/tests": ClipboardList, "/results": Award, "/timetable": CalendarRange, "/exam": GraduationCap, "/fees": Wallet, "/reports": ChartColumn, "/whatsapp": MessageCircle, "/announcements": Megaphone, "/library": BookOpen, "/transport": Bus, "/audit": ScrollText, "/settings": Settings, "/admin": ShieldCheck, "/dgm": Eye };
+const GROUPS: [string, string[]][] = [["Overview", ["/"]], ["People", ["/students", "/hr", "/admissions"]], ["Studies", ["/attendance", "/tests", "/results", "/timetable", "/exam"]], ["Money", ["/fees", "/reports"]], ["Communication", ["/whatsapp", "/announcements", "/library", "/transport"]], ["System", ["/dgm", "/audit", "/settings", "/admin"]]];
+const DOMAIN: Record<string, string[]> = { accountant: ["/", "/students", "/fees", "/reports", "/announcements", "/settings"], reception: ["/", "/admissions", "/students", "/announcements", "/settings"], library: ["/", "/library", "/students", "/settings"], transport: ["/", "/transport", "/students", "/settings"], hr: ["/", "/hr", "/students", "/timetable", "/reports", "/announcements", "/settings"], exam_controller: ["/", "/tests", "/results", "/exam", "/reports", "/settings"], teacher: ["/", "/students", "/attendance", "/tests", "/results", "/timetable", "/whatsapp", "/announcements", "/settings"], solo_teacher: ["/", "/students", "/attendance", "/tests", "/results", "/timetable", "/whatsapp", "/announcements", "/settings"] };
+
+export default function Shell({ children, title, sub }: { children: React.ReactNode; title: string; sub?: string }) {
+  const p = usePathname(); const r = useRouter(); const { profile, org, scopeOrg, ownerId, effectiveOrgId, setEffectiveOrgId, viewRole, setViewRole, user } = useApp();
+  const [camp, setCamp] = useState<string>(() => { try { return sessionStorage.getItem("cd_campus") || "all"; } catch { return "all"; } });
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem("cd_collapsed") === "1"; } catch { return false; } });
+  const [orgs, setOrgs] = useState<any[]>([]);
+  const [palOpen, setPalOpen] = useState(false); const [palQ, setPalQ] = useState(""); const [palHits, setPalHits] = useState<any[]>([]); const [sel, setSel] = useState(0);
+  const [bellOpen, setBellOpen] = useState(false); const [notes, setNotes] = useState<any[]>([]);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const palInput = useRef<HTMLInputElement>(null);
+  const isSuper = profile?.role === "super_admin"; const role = viewRole || profile?.role || "";
+
+  const allLinks: [string, string][] = [["/", "Dashboard"], ["/students", "Students"], ["/attendance", "Attendance"], ["/tests", "Tests"], ["/results", "Results"], ["/fees", "Fees"], ["/timetable", "Timetable"], ["/whatsapp", "WhatsApp"], ["/announcements", "Notices"], ["/reports", "Reports"], ["/hr", "HR"], ["/admissions", "Admissions"], ["/library", "Library"], ["/transport", "Transport"], ["/exam", "Exams"], ["/audit", "Audit log"], ["/settings", "Settings"]];
+  if (isSuper) allLinks.push(["/admin", "Super Admin"]);
+  if (profile?.role === "sub_super_admin") allLinks.splice(1, allLinks.length - 1, ["/dgm", "DGM home"], ["/admin", "Clients & collection"]);
+  const domLinks = (!isSuper && profile?.role && DOMAIN[profile.role]) ? allLinks.filter(([h]) => DOMAIN[profile.role].includes(h)) : allLinks;
+  const grouped = useMemo(() => GROUPS.map(([g, hrefs]) => [g, domLinks.filter(([h]) => hrefs.includes(h))] as [string, [string, string][]]).filter(([, ls]) => ls.length), [domLinks.length, profile?.role]); // eslint-disable-line
+  const initials = (profile?.full_name || "?").split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
+
+  useEffect(() => { if (isSuper) supabase.from("organizations").select("id,name").order("name").then(({ data }) => setOrgs(data || [])); }, [isSuper]);
+  useEffect(() => { const oid = scopeOrg(); if (!oid && !ownerId()) { setNotes([]); return; } const filt = (q: any) => oid ? q.eq("organization_id", oid) : q.eq("owner_id", ownerId()); Promise.all([filt(supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(10)), filt(supabase.from("announcements").select("*").order("created_at", { ascending: false }).limit(4))]).then(([n, a]) => { const merged = [...(n.data || []), ...(a.data || []).map((x: any) => ({ ...x, _ann: true }))].sort((x: any, y: any) => String(y.created_at).localeCompare(String(x.created_at))).slice(0, 12); setNotes(merged); }); }, [profile?.id, effectiveOrgId]); // eslint-disable-line
+  useEffect(() => { const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalOpen(true); } if (e.key === "Escape") { setPalOpen(false); setBellOpen(false); setMoreOpen(false); } }; window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, []);
+  useEffect(() => { if (palOpen) setTimeout(() => palInput.current?.focus(), 30); }, [palOpen]);
+  useEffect(() => {
+    if (!palOpen) return;
+    const q = palQ.trim();
+    const pages = domLinks.map(([h, l]) => ({ kind: "Page", label: l, sub: h, href: h, Icon: ICONS[h] || ChevronRight }));
+    if (q.length < 2) { setPalHits(pages.slice(0, 8)); setSel(0); return; }
+    const oid = scopeOrg(); const filt = (qq: any) => oid ? qq.eq("organization_id", oid) : qq.eq("owner_id", ownerId());
+    let cancelled = false;
+    (async () => {
+      const [st, pr, cl] = await Promise.all([
+        filt(supabase.from("students").select("id,full_name,campus").ilike("full_name", `%${q}%`).limit(6)),
+        supabase.from("profiles").select("id,full_name,role").ilike("full_name", `%${q}%`).limit(4),
+        filt(supabase.from("classes").select("id,name,campus").ilike("name", `%${q}%`).limit(4)),
+      ]);
+      if (cancelled) return;
+      const hits: any[] = [
+        ...(st.data || []).map((s: any) => ({ kind: "Student", label: s.full_name, sub: s.campus ? `${s.campus} campus` : "student", href: `/students/${s.id}`, Icon: UserRound })),
+        ...(pr.data || []).filter((x: any) => x.role === "teacher").map((t: any) => ({ kind: "Teacher", label: t.full_name, sub: "teacher", href: `/teachers/${t.id}`, Icon: GraduationCap })),
+        ...(cl.data || []).map((c: any) => ({ kind: "Class", label: c.name, sub: c.campus || "class", href: `/classes/${c.id}`, Icon: School })),
+        ...pages.filter((x) => x.label.toLowerCase().includes(q.toLowerCase())),
+      ];
+      setPalHits(hits.slice(0, 12)); setSel(0);
+    })();
+    return () => { cancelled = true; };
+  }, [palQ, palOpen]); // eslint-disable-line
+  const goPal = (h: any) => { setPalOpen(false); setPalQ(""); r.push(h.href); };
+  const setCampus = (v: string) => { setCamp(v); try { v === "all" ? sessionStorage.removeItem("cd_campus") : sessionStorage.setItem("cd_campus", v); } catch {} window.location.reload(); };
+  const viewing = isSuper && (effectiveOrgId || viewRole);
+  const viewOrgName = orgs.find((o) => o.id === effectiveOrgId)?.name || org?.name || "";
+
+  if (!user) return <>{children}</>;
+  return <div className={`shell${collapsed ? " collapsed" : ""}`}>
+    <aside className="sidebar noprint">
+      <div className="brand">
+        <div className="brand-name">ClassDesk</div><div className="brand-sub">Enterprise register</div>
+        <div className="org-name">{org?.name || "My desk"}{org?.is_sample ? " · SAMPLE" : ""}</div>
+      </div>
+      <nav>
+        {grouped.map(([g, ls]) => <div key={g}><div className="nav-group">{g}</div>{ls.map(([h, l]) => { const Ic = ICONS[h] || ChevronRight; return <Link key={h} href={h} className={p === h || (h !== "/" && p?.startsWith(h)) ? "on" : ""} title={l}><Ic size={19} /><span className="nav-label">{l}</span></Link>; })}</div>)}
+      </nav>
+      <div style={{ marginTop: "auto", paddingTop: 14 }}>
+        <div className="row side-foot-text" style={{ gap: 9 }}><span className="avatar" style={{ width: 36, height: 36, fontSize: 13 }}>{initials}</span><span><span style={{ display: "block", color: "#fff", fontWeight: 700, fontSize: 13.5, lineHeight: 1.2 }}>{profile?.full_name} {profile?.is_test ? <span className="badge gold" style={{ fontSize: 10, padding: "1px 6px" }}>TEST</span> : null}</span><span className="small" style={{ color: "#8fb8aa" }}>{ROLES[role]?.label || role}</span></span></div>
+        <div className="row" style={{ marginTop: 10 }}>
+          <button className="iconbtn" style={{ width: 38, height: 38 }} title={collapsed ? "Expand menu" : "Collapse menu"} onClick={() => { const v = !collapsed; setCollapsed(v); try { localStorage.setItem("cd_collapsed", v ? "1" : "0"); } catch {} }}><PanelLeft size={18} /></button>
+          <button className="btn small ghost" onClick={async () => { await supabase.auth.signOut(); r.push("/login"); }}><LogOut size={15} /><span className="nav-label">Log out</span></button>
+        </div>
+      </div>
+    </aside>
+    <div style={{ minWidth: 0 }}>
+      <div className="cover noprint">
+        <div className="row" style={{ gap: 14, flexWrap: "nowrap" }}>
+          <div style={{ flex: 1, minWidth: 0 }}><h1 style={{ color: "#fff", margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</h1>{sub ? <div className="small" style={{ color: "#a9cbc0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</div> : null}</div>
+          <button className="btn ghost noprint" onClick={() => setPalOpen(true)} style={{ maxWidth: 300, flex: "0 1 300px", justifyContent: "flex-start", color: "var(--muted)" }}><Search size={16} /> <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Search anything…</span><span className="badge" style={{ marginLeft: "auto" }}>Ctrl K</span></button>
+          <div style={{ position: "relative" }}>
+            <button className="iconbtn" aria-label="Notifications" onClick={() => setBellOpen(!bellOpen)}><Bell size={19} />{notes.length ? <span className="n-badge">{notes.length > 9 ? "9+" : notes.length}</span> : null}</button>
+            {bellOpen ? <div className="panel noprint">
+              <div className="between" style={{ padding: "12px 14px", borderBottom: "1px solid var(--line)" }}><b>Notifications</b><button className="btn small ghost" onClick={() => setBellOpen(false)}><X size={14} /> Close</button></div>
+              {notes.length ? notes.map((n: any) => <Link key={n.id + (n._ann ? "a" : "n")} href="/announcements" className="panel-item" onClick={() => setBellOpen(false)} style={{ color: "var(--ink)" }}><span className="i-icon teal" style={{ width: 34, height: 34 }}><Megaphone size={16} /></span><span><b className="small">{n.title}</b><span className="small muted" style={{ display: "block" }}>{String(n.body || "").slice(0, 120)}</span><span className="small muted">{n.created_at ? new Date(n.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}</span></span></Link>) : <p className="muted small" style={{ padding: 14 }}>No new notifications.</p>}
+              <Link href="/announcements" className="small" onClick={() => setBellOpen(false)} style={{ display: "block", padding: "10px 14px", fontWeight: 700 }}>Open notice board →</Link>
+            </div> : null}
+          </div>
+          <span className="avatar gold" title={`${profile?.full_name} · ${ROLES[role]?.label || role}`} style={{ width: 42, height: 42 }}>{initials}</span>
+        </div>
+        {viewing ? <div className="row" style={{ marginTop: 12, background: "rgba(201,162,39,.16)", border: "1px solid var(--gold)", borderRadius: 12, padding: "8px 12px" }}>
+          <ShieldCheck size={17} color="#e8d9a0" /><span className="small" style={{ color: "#ffe9a8" }}><b>Viewing as</b> {viewOrgName}{viewRole ? ` · ${ROLES[viewRole]?.label}` : ""} — private preview, only you can see this. Nothing is changed in audit.</span>
+          <button className="btn small gold" style={{ marginLeft: "auto" }} onClick={() => { setEffectiveOrgId(null); setViewRole(null); }}><RotateCcw size={14} /> Back to Abdullah view</button>
+        </div> : null}
+        {isSuper ? <div style={{ marginTop: 12 }}>
+          <div className="small" style={{ color: "#a9cbc0", fontWeight: 700, marginBottom: 6 }}>Private view-switch (Super Admin only)</div>
+          <div className="row" style={{ flexWrap: "nowrap", overflowX: "auto", paddingBottom: 4 }}>
+            <button className={`pill${!effectiveOrgId ? " on gold-on" : ""}`} onClick={() => setEffectiveOrgId(null)}>My own view</button>
+            {orgs.map((o) => <button key={o.id} className={`pill${effectiveOrgId === o.id ? " on gold-on" : ""}`} style={{ flex: "0 0 auto" }} onClick={() => setEffectiveOrgId(o.id)}>{o.name}</button>)}
+          </div>
+          <div className="row" style={{ flexWrap: "nowrap", overflowX: "auto", paddingBottom: 4, marginTop: 2 }}>
+            <button className={`pill${!viewRole ? " on gold-on" : ""}`} onClick={() => setViewRole(null)}>Real role</button>
+            {Object.entries(ROLES).map(([k, v]: any) => <button key={k} className={`pill${viewRole === k ? " on gold-on" : ""}`} style={{ flex: "0 0 auto" }} onClick={() => setViewRole(k)}>{v.label}</button>)}
+          </div>
+        </div> : null}
+        {["principal", "hr", "accountant", "exam_controller", "reception", "hod", "class_incharge", "library", "transport", "super_admin"].includes(profile?.role || "") && org?.id ? <div className="row" style={{ marginTop: 10 }}>
+          <span className="small" style={{ color: "#a9cbc0", fontWeight: 700 }}>Campus view:</span>
+          {[["all", "All — one college"], ["boys", "Boys"], ["girls", "Girls"]].map(([v, l]) => <button key={v} className={`pill${camp === v ? " on" : ""}`} onClick={() => setCampus(v)}>{l}</button>)}
+          <span className="small" style={{ color: "#8fb8aa" }}>{org?.boys_timing ? `Boys ${org.boys_timing}` : ""}{org?.girls_timing ? ` · Girls ${org.girls_timing}` : ""}</span>
+        </div> : null}
+      </div>
+      <main className="main">{children}</main>
+      <nav className="bottomnav noprint">
+        {[["/", "Home", Home], ["/students", "Students", Users], ["/attendance", "Attendance", CalendarCheck2], ["/fees", "Fees", Wallet]].map(([h, l, Ic]: any) => <Link key={h} href={h} className={p === h || (h !== "/" && p?.startsWith(h)) ? "on" : ""}><Ic size={21} />{l}</Link>)}
+        <button onClick={() => setMoreOpen(true)} style={{ flex: 1, background: "none", border: "none", color: "#cfe3da", fontSize: 11.5, fontWeight: 600, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minHeight: 60, justifyContent: "center", cursor: "pointer" }}><MoreHorizontal size={21} />More</button>
+      </nav>
+      {moreOpen ? <div className="palette noprint" onClick={() => setMoreOpen(false)} style={{ alignItems: "flex-end", padding: "0 0 84px" }}>
+        <div className="palette-box" style={{ maxWidth: 620, borderRadius: "18px 18px 0 0" }} onClick={(e) => e.stopPropagation()}>
+          <div className="between" style={{ padding: "14px 16px", borderBottom: "1px solid var(--line)" }}><b>All sections</b><button className="btn small ghost" onClick={() => setMoreOpen(false)}><X size={14} /> Close</button></div>
+          <div className="grid g3" style={{ padding: 14, gap: 10 }}>{domLinks.map(([h, l]) => { const Ic = ICONS[h] || ChevronRight; return <Link key={h} href={h} onClick={() => setMoreOpen(false)} className="card lift" style={{ padding: 12, display: "flex", alignItems: "center", gap: 9, color: "var(--ink)", fontWeight: 600 }}><Ic size={19} color="var(--teal-700)" />{l}</Link>; })}</div>
+          <div style={{ padding: "0 16px 16px" }}><button className="btn ghost" style={{ width: "100%" }} onClick={async () => { await supabase.auth.signOut(); r.push("/login"); }}><LogOut size={16} /> Log out ({profile?.full_name})</button></div>
+        </div>
+      </div> : null}
+      {palOpen ? <div className="palette noprint" onClick={() => setPalOpen(false)}>
+        <div className="palette-box" onClick={(e) => e.stopPropagation()}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderBottom: "1px solid var(--line)" }}>
+            <Search size={19} color="var(--teal-700)" />
+            <input ref={palInput} value={palQ} onChange={(e) => setPalQ(e.target.value)} placeholder="Type a student, teacher, class or page…" style={{ flex: 1, border: "none", outline: "none", fontSize: 16, background: "none" }}
+              onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(palHits.length - 1, s + 1)); } if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); } if (e.key === "Enter" && palHits[sel]) goPal(palHits[sel]); }} />
+            <span className="badge">ESC</span>
+          </div>
+          <div style={{ maxHeight: "52vh", overflowY: "auto", padding: "8px 0" }}>
+            {palHits.length ? palHits.map((h: any, i: number) => { const Ic = h.Icon || ChevronRight; return <button key={i} className={`palette-item${i === sel ? " sel" : ""}`} onMouseEnter={() => setSel(i)} onClick={() => goPal(h)}><Ic size={18} color="var(--teal-700)" /><span style={{ flex: 1 }}><b>{h.label}</b> <span className="muted small">· {h.sub}</span></span><span className="badge gold">{h.kind}</span></button>; }) : <p className="muted small" style={{ padding: "14px 18px" }}>Nothing found. Try another spelling.</p>}
+          </div>
+          <div className="small muted" style={{ padding: "10px 16px", borderTop: "1px solid var(--line)" }}>↑↓ keys to move · Enter to open · Every result opens the full record page.</div>
+        </div>
+      </div> : null}
+    </div></div>;
 }

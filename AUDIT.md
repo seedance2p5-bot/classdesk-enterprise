@@ -26,3 +26,13 @@ login (teacher) → Attendance one-tap save → Tests marks → Results card pri
 2. WhatsApp "Sent" badge = tap logged in whatsapp_log (wa.me is external; app cannot read WhatsApp delivery).
 3. Result card "image" = Print → Save as PDF/image from browser (text-first per spec).
 4. Payroll = rate × teacher (simple), leave deduction manual.
+
+## v2.0 demo dataset audit (Phase 2)
+- DEMO COLLEGE (org 3333…): Inter Part 1 + Part 2 × Medical/ICS/Engineering × Summer Camp (Part1 starts 2026-06-15, Part2 2026-06-22) + Regular = 12 batches, 18 students each = **216 students**. Subjects: English, Urdu, Islamiyat, Pak Studies, Computer, Physics, Maths, Biology, Chemistry, Statistics — one specialist TEST teacher account per subject (Statistics own teacher). ICS timetable includes Computer + Statistics slots (choice announced).
+- Populated: attendance 3,456 rows (holidays excluded), tests 36, marks 432, fees 648 (monthly/partial/installment), timetable 84 slots, diary 24, parent links 12, announcements, library, transport, 2 holidays.
+- Departments seeded (10) with 20 college accounts (principal, 3 stream HODs, HR, accountant, exam, reception, library, transport, 10 teachers), department_id linked, permission rows for principal/teachers/accountant/exam. Principal (org-wide RLS select + audit-below) sees all teachers' classes/attendance/tests/diary/performance pages.
+- School demo = SAMPLE Demo School (org1, renamed from academy, type school). Solo demo = solo@classdesk.test owning SAMPLE Solo Class 9 with 6 students/attendance/fees (owner_id scope, no org).
+- Teacher scoping (app dataset filter): teacher sees only assigned/in-charge classes (English teacher: 12 classes verified in teacher_assignments). DB RLS still enforces org isolation for every role.
+- Demo removal proof (SQL, mirroring app order): inserted REALKEEPER (is_demo=false) into org2, ran demo-delete scoped org2 → real student survived, demo student deleted. Test row then removed and org2 demo restored (org2_students=1).
+## Vercel production
+- Project classdesk-enterprise linked to seedance2p5-bot/classdesk-enterprise, productionBranch main. First production deployment dpl_C2jX5WBMXsE5hWoUieQgzVqBJ4u7 (PR#2 merge) = **READY**, alias **https://classdesk-enterprise.vercel.app**. Every milestone merges to main → auto-deploy updates same link.

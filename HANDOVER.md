@@ -2,7 +2,7 @@
 
 ## Live now
 - Preview (this chat): use the LIVE PREVIEW panel — log in with TEST accounts below.
-- Vercel project created: `classdesk-enterprise` with Supabase env vars. To make public URL: Vercel dashboard → connect GitHub (Login Connection) → Import `seedance2p5-bot/classdesk-enterprise` → deploy branch `arena/234f0e22-classdesk-enterprise` (or merge the PR to main and deploy main). 1-time, 2 minutes.
+- **Permanent production link: https://classdesk-enterprise.vercel.app** (Vercel project classdesk-enterprise, auto-deploys on every merge to main). First production deployment verified READY.
 
 ## TEST logins — password for all: Test@1234
 - abdullah@classdesk.test (Super Admin — change password after first login)
@@ -12,7 +12,8 @@
 - teacher@classdesk.test · library@classdesk.test · transport@classdesk.test
 - solo@classdesk.test (solo teacher, own students)
 - teacher2@classdesk.test (second org — isolation test)
-Parent demo link: `/p/sample-parent-ali` (Ali Hamza, SAMPLE)
+College demo logins (password Test@1234): principal.college@ · hod.medical@ · hod.ics@ · hod.eng@ · hr.college@ · accountant.college@ · exam.college@ · reception.college@ · library.college@ · transport.college@ · t.english@ t.urdu@ t.islamiyat@ t.pakstudies@ t.computer@ t.physics@ t.maths@ t.biology@ t.chemistry@ t.statistics@classdesk.test (subject teachers). Demo College = Inter Part1/2 × Medical/ICS/Engineering × Summer Camp (starts 2026-06-15 / 2026-06-22) + Regular, 216 SAMPLE students.
+Parent demo links: /p/sample-parent-ali · /p/demo-college-p111 (first college batch first student)
 
 ## Try in 5 minutes
 1. Login as teacher → Attendance → All present → Save.
@@ -24,7 +25,7 @@ Parent demo link: `/p/sample-parent-ali` (Ali Hamza, SAMPLE)
 7. Login as principal → Audit log shows only below-level entries.
 
 ## Restore any version
-GitHub tags: v0.1 (plan), v0.2 (core app), v0.3 (audit fixes), v1.0.0 (final). Checkout tag = that code version. Database migrations in supabase/migrations/0001-0004.
+GitHub tags/releases: v1.0 (Steps 0-100), v2.0 (maximum demo enterprise dataset). Checkout tag = that code version. Database migrations in supabase/migrations/0001-0005. Demo data: Settings → Add/Remove Demo Data (removes only is_demo rows).
 
 ## Data safety
 Supabase ONLY Classdesk Enterprise adxvrmybjeqmjttonsyu (Mumbai). Repo PRIVATE. Never share service-role key.

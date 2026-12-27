@@ -1,0 +1,3 @@
+import type { Metadata } from "next"; import "./globals.css"; import { Provider } from "@/lib/store";
+export const metadata:Metadata={title:"ClassDesk Enterprise",description:"Register, timetable, fees and result cards for schools and tuition centres.",manifest:"/manifest.webmanifest"};
+export default function RootLayout({children}:{children:React.ReactNode}){ return <html lang="en"><body><Provider>{children}</Provider><script dangerouslySetInnerHTML={{__html:`if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}`}}/></body></html>; }

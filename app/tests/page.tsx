@@ -8,8 +8,8 @@ import { fetchAll, className } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
 import { waLink, fillTemplate } from "@/lib/whatsapp";
 import { classSuffix } from "@/lib/flex";
-import { Modal, Confirm, Field, ChipSelect, PageHeader, AddBtn, FAB, EmptyState, SkeletonCards, SkeletonHero, Avatar, useToast } from "@/components/ui";
-import { ClipboardList, CalendarClock, FileCheck2, CircleCheck, SquarePlus, MessageCircle, CalendarDays, PauseCircle, Ban, Save, CircleAlert, Hash, GraduationCap } from "lucide-react";
+import { Modal, Confirm, Field, ChipSelect, PageHeader, AddBtn, FAB, EmptyState, SkeletonCards, SkeletonHero, Avatar, useToast, Drawer } from "@/components/ui";
+import { ClipboardList, CalendarClock, FileCheck2, CircleCheck, SquarePlus, MessageCircle, CalendarDays, PauseCircle, Ban, Save, CircleAlert, Hash, GraduationCap, Eye } from "lucide-react";
 
 const TYPES = ["weekly", "monthly", "quiz", "assignment", "term", "final"];
 
@@ -20,7 +20,7 @@ export default function Tests() {
   const [f, setF] = useState<any>({ title: "", test_type: "weekly", class_id: "", subject_id: "", test_date: "", max_marks: 100, pass_marks: 40 });
   const [selTest, setSelTest] = useState("");
   const [marks, setMarks] = useState<Record<string, string>>({});
-  const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false); const [ferr, setFerr] = useState("");
+  const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false); const [drawerTest, setDrawerTest] = useState<any>(null); const [ferr, setFerr] = useState("");
   const [reFor, setReFor] = useState<any>(null); const [reDate, setReDate] = useState("");
   const [cancelFor, setCancelFor] = useState<any>(null); const [cancelBusy, setCancelBusy] = useState(false);
 
@@ -96,7 +96,7 @@ export default function Tests() {
             <span className="small muted">{d.classes.find((c: any) => c.id === x.class_id) ? <Link className="linkname" href={`/classes/${x.class_id}`}>{className(d.classes, x.class_id)}</Link> : className(d.classes, x.class_id)} · <span className="num">{String(x.test_date || "").slice(0, 10)}</span> · <span className="num">{x.max_marks} marks</span></span>
             <span className={statusBadge(x.status)}>{x.status}</span>
           </span>
-          {canWrite ? <span className="row noprint" style={{ flexWrap: "wrap" }}>
+          <span className="row noprint" style={{ flexWrap: "wrap" }}><button className="btn small ghost" onClick={() => setDrawerTest(x)}><Eye size={14} /> Details</button></span>{canWrite ? <span className="row noprint" style={{ flexWrap: "wrap" }}>
             <button className="btn small ghost" onClick={() => { setReFor(x); setReDate(String(x.test_date || "").slice(0, 10)); }}><CalendarDays size={14} /> Reschedule</button>
             <button className="btn small ghost" onClick={() => setStatus(x, "postponed")}><PauseCircle size={14} /> Postpone</button>
             <button className="btn small danger" onClick={() => setCancelFor(x)}><Ban size={14} /> Cancel</button>
@@ -156,5 +156,21 @@ export default function Tests() {
     <Confirm open={!!cancelFor} onClose={() => setCancelFor(null)} busy={cancelBusy} title="Cancel this test?" confirmLabel="Yes, cancel test"
       body={cancelFor ? `“${cancelFor.title}” will be marked cancelled. Marks already entered stay saved, and you can still see the test in history.` : undefined}
       onConfirm={async () => { if (!cancelFor) return; setCancelBusy(true); await setStatus(cancelFor, "cancelled"); setCancelBusy(false); setCancelFor(null); }} />
-  </Shell></Gate>;
+  
+    <Drawer open={!!drawerTest} onClose={() => setDrawerTest(null)} title={drawerTest?.title || ""} sub={drawerTest ? `${drawerTest.test_type} · ${className(d.classes, drawerTest.class_id)}` : undefined} icon={ClipboardList}
+      footer={<>{drawerTest ? <button className="btn gold" onClick={() => { setSelTest(drawerTest.id); setDrawerTest(null); }}><FileCheck2 size={15} /> Enter marks</button> : null}{drawerTest && canWrite ? <button className="btn ghost" onClick={() => { setReFor(drawerTest); setReDate(String(drawerTest.test_date || "").slice(0, 10)); setDrawerTest(null); }}><CalendarDays size={15} /> Reschedule</button> : null}<span style={{ flex: 1 }} /><Link className="btn ghost" href="/results">Result cards</Link></>}>
+      {drawerTest ? (() => { const ms = d.marks.filter((m: any) => m.test_id === drawerTest.id); const av = ms.length && drawerTest.max_marks ? Math.round(ms.reduce((a: number, m: any) => a + Number(m.marks_obtained) / Number(drawerTest.max_marks) * 100, 0) / ms.length) : null; const passN = ms.filter((m: any) => Number(m.marks_obtained) >= Number(drawerTest.pass_marks)).length; return <div>
+        <div className="grid g3">
+          <div><div className="small muted">Date</div><b className="num">{String(drawerTest.test_date || "").slice(0, 10)}</b></div>
+          <div><div className="small muted">Status</div><span className={statusBadge(drawerTest.status)}>{drawerTest.status}</span></div>
+          <div><div className="small muted">Subject</div><b>{d.subjects.find((x: any) => x.id === drawerTest.subject_id)?.name || "—"}</b></div>
+          <div><div className="small muted">Max / Pass</div><b className="num">{drawerTest.max_marks} / {drawerTest.pass_marks}</b></div>
+          <div><div className="small muted">Marks entered</div><b className="num">{ms.length}</b></div>
+          <div><div className="small muted">Passed</div><b className="num">{passN}{ms.length ? ` of ${ms.length}` : ""}</b></div>
+          <div><div className="small muted">Class average</div><b className="num">{av !== null ? av + "%" : "—"}</b></div>
+          <div><div className="small muted">Class</div><Link className="linkname" href={`/classes/${drawerTest.class_id}`}>{className(d.classes, drawerTest.class_id)}</Link></div>
+        </div>
+      </div>; })() : null}
+    </Drawer>
+</Shell></Gate>;
 }

@@ -203,3 +203,71 @@ export function IconAction({ href, onClick, label, icon: Icon, external }: {
   return <button className={cls} onClick={onClick} aria-label={label} title={label}>{inner}</button>;
 }
 export const useNow = () => { const r = useRef(Date.now()); return r.current; };
+
+/* ---------------- Tabs (v3.6 depth) ---------------- */
+export function Tabs({ tabs, value, onChange }: {
+  tabs: { key: string; label: string; icon?: any; count?: number | null }[];
+  value: string; onChange: (k: string) => void;
+}) {
+  return <div className="tabs-bar noprint" role="tablist">
+    {tabs.map((t) => { const Ic = t.icon; return (
+      <button key={t.key} role="tab" aria-selected={value === t.key} className={`tab-btn${value === t.key ? " on" : ""}`} onClick={() => onChange(t.key)}>
+        {Ic ? <Ic size={16} /> : null}<span>{t.label}</span>
+        {t.count !== undefined && t.count !== null ? <span className="tab-count num">{t.count}</span> : null}
+      </button>); })}
+  </div>;
+}
+
+/* ---------------- Detail Drawer (v3.6): slide-over record view ---------------- */
+export function Drawer({ open, onClose, title, sub, icon: Icon, children, footer }: {
+  open: boolean; onClose: () => void; title: string; sub?: string; icon?: any;
+  children: React.ReactNode; footer?: React.ReactNode;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", h);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", h); };
+  }, [open, onClose]);
+  if (!open) return null;
+  return <div className="drawer-backdrop noprint" onClick={onClose}>
+    <div className="drawer-box ui-in" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div className="drawer-head">
+        {Icon ? <span className="sec-ico gold"><Icon size={19} /></span> : null}
+        <div style={{ flex: 1, minWidth: 0 }}><div className="drawer-title">{title}</div>{sub ? <div className="small muted">{sub}</div> : null}</div>
+        <button className="iconbtn" aria-label="Close details" onClick={onClose}><X size={19} /></button>
+      </div>
+      <div className="drawer-body">{children}</div>
+      {footer ? <div className="drawer-foot">{footer}</div> : null}
+    </div>
+  </div>;
+}
+
+/* ---------------- Bulk action bar (v3.6) ---------------- */
+export function BulkBar({ count, noun = "selected", onClear, children }: {
+  count: number; noun?: string; onClear: () => void; children: React.ReactNode;
+}) {
+  if (!count) return null;
+  return <div className="bulk-bar noprint ui-in" role="toolbar" aria-label="Bulk actions">
+    <span className="bulk-count"><b className="num">{count}</b> {noun}</span>
+    <span className="bulk-actions">{children}</span>
+    <button className="btn small ghost bulk-x" onClick={onClear} aria-label="Clear selection"><X size={15} /></button>
+  </div>;
+}
+
+/* ---------------- Smart insight card (v3.6, reused) ---------------- */
+export function InsightCard({ icon: Icon, tone = "teal", title, badge, badgeTone, children, footer, index = 0 }: {
+  icon: any; tone?: "red" | "amber" | "gold" | "teal" | "green";
+  title: string; badge?: React.ReactNode; badgeTone?: string;
+  children: React.ReactNode; footer?: React.ReactNode; index?: number;
+}) {
+  return <div className="card lift insight ui-in" style={{ animationDelay: `${index * 50}ms` }}>
+    <span className={`i-icon ${tone}`}><Icon size={21} /></span>
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div className="between"><b>{title}</b>{badge ? <span className={`badge ${badgeTone || ""}`}>{badge}</span> : null}</div>
+      {children}
+      {footer ? <div className="row" style={{ marginTop: 8, flexWrap: "wrap" }}>{footer}</div> : null}
+    </div>
+  </div>;
+}

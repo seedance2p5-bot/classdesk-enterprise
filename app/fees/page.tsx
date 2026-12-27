@@ -7,7 +7,7 @@ import { useApp, audit } from "@/lib/store";
 import { fetchAll, className, fmtRs } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
 import { waLink, fillTemplate } from "@/lib/whatsapp";
-import { Modal, Field, ChipSelect, PageHeader, AddBtn, FAB, EmptyState, SkeletonCards, SkeletonHero, Avatar, useToast } from "@/components/ui";
+import { Modal, Drawer, Field, ChipSelect, PageHeader, AddBtn, FAB, EmptyState, SkeletonCards, SkeletonHero, Avatar, useToast } from "@/components/ui";
 import { Wallet, Receipt, Printer, MessageCircle, Bell, CalendarDays, Users, CircleCheck, CircleAlert, HandCoins } from "lucide-react";
 
 const KIND_LABEL: Record<string, string> = { monthly: "Monthly fee", partial: "Partial payment", installment: "Installment", upfront: "X-month upfront" };
@@ -17,7 +17,7 @@ export default function Fees() {
   const toast = useToast();
   const [d, setD] = useState<any>(null);
   const [f, setF] = useState<any>({ student_id: "", amount: "", kind: "monthly", month_label: "", note: "" });
-  const [receipt, setReceipt] = useState<any>(null);
+  const [receipt, setReceipt] = useState<any>(null); const [drawerFee, setDrawerFee] = useState<any>(null);
   const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false); const [ferr, setFerr] = useState("");
 
   const load = () => fetchAll(scopeOrg(), ownerId(), profile).then((x) => { setD(x); if (x.students[0] && !f.student_id) setF((p: any) => ({ ...p, student_id: x.students[0].id })); });
@@ -94,7 +94,7 @@ export default function Fees() {
     <div className="sec-head"><span className="sec-ico gold"><Receipt size={19} /></span><h2 style={{ margin: 0 }}>Recent collections</h2></div>
     <div className="card" style={{ overflowX: "auto", padding: 6 }}>
       <table className="responsive"><thead><tr><th>Receipt</th><th>Student</th><th>Type</th><th>Month</th><th>Amount</th><th>Date</th></tr></thead><tbody>
-        {d.fees.slice(0, 30).map((x: any) => <tr key={x.id}><td data-label="Receipt" className="num">{x.receipt_no}</td><td data-label="Student">{d.students.find((s: any) => s.id === x.student_id) ? <Link className="linkname" href={`/students/${x.student_id}`}>{d.students.find((s: any) => s.id === x.student_id)?.full_name}</Link> : "—"}</td><td data-label="Type"><span className="badge">{x.kind}</span></td><td data-label="Month" className="num">{x.month_label}</td><td data-label="Amount" className="num"><b>{fmtRs(x.amount)}</b></td><td data-label="Date" className="num">{String(x.created_at).slice(0, 10)}</td></tr>)}
+        {d.fees.slice(0, 30).map((x: any) => <tr key={x.id} onClick={() => setDrawerFee({ ...x, student: d.students.find((s: any) => s.id === x.student_id) })} style={{ cursor: "pointer" }} title="View receipt"><td data-label="Receipt" className="num">{x.receipt_no}</td><td data-label="Student">{d.students.find((s: any) => s.id === x.student_id) ? <Link className="linkname" href={`/students/${x.student_id}`}>{d.students.find((s: any) => s.id === x.student_id)?.full_name}</Link> : "—"}</td><td data-label="Type"><span className="badge">{x.kind}</span></td><td data-label="Month" className="num">{x.month_label}</td><td data-label="Amount" className="num"><b>{fmtRs(x.amount)}</b></td><td data-label="Date" className="num">{String(x.created_at).slice(0, 10)}</td></tr>)}
       </tbody></table>
       {!d.fees.length ? <div className="empty" style={{ border: 0, padding: "18px 10px" }}><b>No collections yet</b></div> : null}
     </div>
@@ -119,5 +119,15 @@ export default function Fees() {
         <button type="submit" style={{ display: "none" }} aria-hidden="true" tabIndex={-1} />
       </form>
     </Modal>
-  </Shell></Gate>;
+  
+    <Drawer open={!!drawerFee} onClose={() => setDrawerFee(null)} title={`Receipt ${drawerFee?.receipt_no || ""}`} sub={drawerFee ? `${KIND_LABEL[drawerFee.kind] || drawerFee.kind} · ${drawerFee.month_label}` : undefined} icon={Receipt}
+      footer={<>{drawerFee?.student?.parent_whatsapp ? <a className="btn gold" target="_blank" rel="noreferrer" href={waLink(drawerFee.student.parent_whatsapp, `Assalam-o-Alaikum ${drawerFee.student.parent_name || "Parent"}, receipt ${drawerFee.receipt_no}: Rs ${Number(drawerFee.amount).toLocaleString()} received for ${drawerFee.student.full_name} (${drawerFee.month_label}). — ${org?.name || ""}`)}><MessageCircle size={15} /> WhatsApp receipt</a> : null}<button className="btn ghost" onClick={() => window.print()}><Printer size={15} /> Print</button>{drawerFee?.student ? <Link className="btn ghost" href={`/students/${drawerFee.student.id}?tab=fees`}>Student fees</Link> : null}</>}>
+      {drawerFee ? <div>
+        <div className="between"><b>{org?.name || "ClassDesk"}</b><span className="badge gold num">{drawerFee.receipt_no}</span></div>
+        <p className="small" style={{ marginTop: 10 }}>Received <b className="num">{fmtRs(drawerFee.amount)}</b> from <b>{drawerFee.student?.full_name || "—"}</b> ({KIND_LABEL[drawerFee.kind] || drawerFee.kind}).<br /><span className="muted num">{String(drawerFee.created_at || "").slice(0, 10)}{drawerFee.note ? ` · ${drawerFee.note}` : ""}</span></p>
+        {drawerFee.student ? <p className="small muted">Guardian: {drawerFee.student.parent_name || "—"}{drawerFee.student.parent_whatsapp ? ` · ${drawerFee.student.parent_whatsapp}` : ""} · {className(d.classes, drawerFee.student.class_id)}</p> : null}
+        <p className="small muted" style={{ marginTop: 8 }}>{org?.receipt_footer || ""}</p>
+      </div> : null}
+    </Drawer>
+</Shell></Gate>;
 }

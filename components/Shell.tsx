@@ -13,6 +13,7 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem("cd_collapsed") === "1"; } catch { return false; } });
   const [orgs, setOrgs] = useState<any[]>([]);
   const [palOpen, setPalOpen] = useState(false); const [palQ, setPalQ] = useState(""); const [palHits, setPalHits] = useState<any[]>([]); const [sel, setSel] = useState(0);
+  const [recents, setRecents] = useState<any[]>(() => { try { return JSON.parse(localStorage.getItem("cd_recents") || "[]"); } catch { return []; } });
   const [bellOpen, setBellOpen] = useState(false); const [notes, setNotes] = useState<any[]>([]);
   const [moreOpen, setMoreOpen] = useState(false);
   const palInput = useRef<HTMLInputElement>(null); const coverRef = useRef<HTMLDivElement>(null);
@@ -34,27 +35,38 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
     if (!palOpen) return;
     const q = palQ.trim();
     const pages = domLinks.map(([h, l]) => ({ kind: "Page", label: l, sub: h, href: h, Icon: ICONS[h] || ChevronRight }));
-    if (q.length < 2) { setPalHits(pages.slice(0, 8)); setSel(0); return; }
+    if (q.length < 2) { setPalHits([...recents.map((x: any) => ({ ...x, kind: "Recent" })), ...pages.slice(0, 8)]); setSel(0); return; }
     const oid = scopeOrg(); const filt = (qq: any) => oid ? qq.eq("organization_id", oid) : qq.eq("owner_id", ownerId());
     let cancelled = false;
     (async () => {
-      const [st, pr, cl] = await Promise.all([
-        filt(supabase.from("students").select("id,full_name,campus").ilike("full_name", `%${q}%`).limit(6)),
+      const [st, pr, cl, tt, an, bk, fe, og] = await Promise.all([
+        filt(supabase.from("students").select("id,full_name,campus,roll_no").ilike("full_name", `%${q}%`).limit(6)),
         supabase.from("profiles").select("id,full_name,role").ilike("full_name", `%${q}%`).limit(4),
         filt(supabase.from("classes").select("id,name,campus").ilike("name", `%${q}%`).limit(4)),
+        filt(supabase.from("tests").select("id,title,test_type").ilike("title", `%${q}%`).limit(4)),
+        filt(supabase.from("announcements").select("id,title").ilike("title", `%${q}%`).limit(3)),
+        filt(supabase.from("library_books").select("id,title").ilike("title", `%${q}%`).limit(3)),
+        filt(supabase.from("fee_transactions").select("id,receipt_no,amount,student_id").ilike("receipt_no", `%${q}%`).limit(3)),
+        isSuper ? supabase.from("organizations").select("id,name").ilike("name", `%${q}%`).limit(3) : Promise.resolve({ data: [] }),
       ]);
       if (cancelled) return;
+      const stuName = new Map((st.data || []).map((s: any) => [s.id, s.full_name]));
       const hits: any[] = [
-        ...(st.data || []).map((s: any) => ({ kind: "Student", label: s.full_name, sub: s.campus ? `${s.campus} campus` : "student", href: `/students/${s.id}`, Icon: UserRound })),
-        ...(pr.data || []).filter((x: any) => x.role === "teacher").map((t: any) => ({ kind: "Teacher", label: t.full_name, sub: "teacher", href: `/teachers/${t.id}`, Icon: GraduationCap })),
-        ...(cl.data || []).map((c: any) => ({ kind: "Class", label: c.name, sub: c.campus || "class", href: `/classes/${c.id}`, Icon: School })),
+        ...(st.data || []).map((s: any) => ({ kind: "Student", label: s.full_name, sub: `${s.campus ? s.campus + " campus" : "student"}${s.roll_no ? " · Roll " + s.roll_no : ""}`, href: `/students/${s.id}`, Icon: UserRound })),
+        ...(pr.data || []).filter((x: any) => x.role === "teacher").map((t: any) => ({ kind: "Teacher", label: t.full_name, sub: "teacher · profile", href: `/teachers/${t.id}`, Icon: GraduationCap })),
+        ...(cl.data || []).map((c: any) => ({ kind: "Class", label: c.name, sub: c.campus || "class profile", href: `/classes/${c.id}`, Icon: School })),
+        ...(tt.data || []).map((t: any) => ({ kind: "Test", label: t.title, sub: `${t.test_type} · marks & reschedule`, href: `/tests`, Icon: ClipboardList })),
+        ...(an.data || []).map((a: any) => ({ kind: "Notice", label: a.title, sub: "notice board", href: `/announcements`, Icon: Megaphone })),
+        ...(bk.data || []).map((b: any) => ({ kind: "Book", label: b.title, sub: "library catalogue", href: `/library`, Icon: BookOpen })),
+        ...(fe.data || []).map((f: any) => ({ kind: "Receipt", label: `Receipt ${f.receipt_no}`, sub: `${stuName.get(f.student_id) || "fee"} · Rs ${Number(f.amount || 0).toLocaleString()}`, href: `/fees`, Icon: Wallet })),
+        ...(og.data || []).map((o: any) => ({ kind: "Organisation", label: o.name, sub: "super admin · switch view", href: `/admin`, Icon: ShieldCheck })),
         ...pages.filter((x) => x.label.toLowerCase().includes(q.toLowerCase())),
       ];
-      setPalHits(hits.slice(0, 12)); setSel(0);
+      setPalHits(hits.slice(0, 14)); setSel(0);
     })();
     return () => { cancelled = true; };
   }, [palQ, palOpen]); // eslint-disable-line
-  const goPal = (h: any) => { setPalOpen(false); setPalQ(""); r.push(h.href); };
+  const goPal = (h: any) => { if (h.kind !== "Recent" && h.kind !== "Page") { const next = [{ label: h.label, sub: h.sub, href: h.href, Icon: h.Icon }, ...recents.filter((x: any) => x.href !== h.href)].slice(0, 6); setRecents(next); try { localStorage.setItem("cd_recents", JSON.stringify(next.map((x: any) => ({ label: x.label, sub: x.sub, href: x.href })))); } catch {} } setPalOpen(false); setPalQ(""); r.push(h.href); };
   const setCampus = (v: string) => { setCamp(v); try { v === "all" ? sessionStorage.removeItem("cd_campus") : sessionStorage.setItem("cd_campus", v); } catch {} window.location.reload(); };
   const viewing = isSuper && (effectiveOrgId || viewRole);
   const viewOrgName = orgs.find((o) => o.id === effectiveOrgId)?.name || org?.name || "";
@@ -134,7 +146,7 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
             <span className="badge">ESC</span>
           </div>
           <div style={{ maxHeight: "52vh", overflowY: "auto", padding: "8px 0" }}>
-            {palHits.length ? palHits.map((h: any, i: number) => { const Ic = h.Icon || ChevronRight; return <button key={i} className={`palette-item${i === sel ? " sel" : ""}`} onMouseEnter={() => setSel(i)} onClick={() => goPal(h)}><Ic size={18} color="var(--teal-700)" /><span style={{ flex: 1 }}><b>{h.label}</b> <span className="muted small">· {h.sub}</span></span><span className="badge gold">{h.kind}</span></button>; }) : <p className="muted small" style={{ padding: "14px 18px" }}>Nothing found. Try another spelling.</p>}
+            {palHits.length ? palHits.map((h: any, i: number) => { const Ic = h.Icon || ChevronRight; const head = i === 0 || palHits[i - 1].kind !== h.kind; return <span key={i} style={{ display: "contents" }}>{head ? <div className="palette-group">{h.kind}s{h.kind === "Recent" ? "" : ""}</div> : null}<button className={`palette-item${i === sel ? " sel" : ""}`} onMouseEnter={() => setSel(i)} onClick={() => goPal(h)}><Ic size={18} color="var(--teal-700)" /><span style={{ flex: 1, minWidth: 0 }}><b>{h.label}</b> <span className="muted small">· {h.sub}</span></span><span className="badge gold">{h.kind}</span></button></span>; }) : <p className="muted small" style={{ padding: "14px 18px" }}>Nothing found. Try another spelling.</p>}
           </div>
           <div className="small muted" style={{ padding: "10px 16px", borderTop: "1px solid var(--line)" }}>↑↓ keys to move · Enter to open · Every result opens the full record page.</div>
         </div>

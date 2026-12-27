@@ -8,8 +8,8 @@ import { fetchAll, className, fmtRs } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
 import { downloadCSV } from "@/lib/csv";
 import { canAddGender, classSuffix, classMode, modeLabel, genderBadge } from "@/lib/flex";
-import { Modal, Field, ChipSelect, PageHeader, AddBtn, FAB, EntityCard, EmptyState, SkeletonCards, SkeletonHero, Toolbar, IconAction, useToast } from "@/components/ui";
-import { Users, UserPlus, Search, School, Phone, MessageCircle, Wallet, Download, Upload, LayoutGrid, List as ListIcon, Columns3, ClipboardList, CalendarCheck2, CircleAlert } from "lucide-react";
+import { Modal, Confirm, Field, ChipSelect, PageHeader, AddBtn, FAB, EntityCard, EmptyState, SkeletonCards, SkeletonHero, Toolbar, IconAction, BulkBar, useToast } from "@/components/ui";
+import { Users, UserPlus, Search, School, Phone, MessageCircle, Wallet, Download, Upload, LayoutGrid, List as ListIcon, Columns3, ClipboardList, CalendarCheck2, CircleAlert, Check, Bell, ArrowRight, UserX } from "lucide-react";
 
 const waDigits = (w: string) => { const d = (w || "").replace(/\D/g, ""); return d.startsWith("0") ? "92" + d.slice(1) : d; };
 
@@ -18,7 +18,11 @@ export default function Students() {
   const toast = useToast();
   const [d, setD] = useState<any>(null);
   const [q, setQ] = useState(""); const [cls, setCls] = useState(""); const [gf, setGf] = useState("");
-  const [view, setView] = useState<"list" | "cards" | "board">("cards");
+  const [view, setView] = useState<"list" | "cards" | "board">(() => { try { return (localStorage.getItem("cd_students_view") as any) || "cards"; } catch { return "cards"; } });
+  const [sort, setSort] = useState("name");
+  const [selMode, setSelMode] = useState(false); const [pickedIds, setPickedIds] = useState<Set<string>>(new Set());
+  const [bulkClassOpen, setBulkClassOpen] = useState(false); const [bulkAttOpen, setBulkAttOpen] = useState(false); const [deactOpen, setDeactOpen] = useState(false);
+  const [bulkClass, setBulkClass] = useState(""); const [bulkAtt, setBulkAtt] = useState<any>({ date: "", status: "present" });
   const [open, setOpen] = useState(false); const [impOpen, setImpOpen] = useState(false);
   const [busy, setBusy] = useState(false); const [ferr, setFerr] = useState("");
   const [f, setF] = useState<any>({ full_name: "", parent_name: "", parent_whatsapp: "", monthly_fee: 3000, class_id: "", gender: "" });
@@ -68,11 +72,59 @@ export default function Students() {
   }
 
   if (!d) return <Gate><Shell title="Students"><SkeletonHero /><SkeletonCards count={6} /></Shell></Gate>;
-  const list = d.students.filter((s: any) => (!q || s.full_name.toLowerCase().includes(q.toLowerCase())) && (!cls || s.class_id === cls) && (!gf || s.gender === gf));
+  const list0 = d.students.filter((s: any) => (!q || s.full_name.toLowerCase().includes(q.toLowerCase())) && (!cls || s.class_id === cls) && (!gf || s.gender === gf));
+  const list = [...list0].sort((a: any, b: any) => sort === "fee-desc" ? Number(b.monthly_fee || 0) - Number(a.monthly_fee || 0) : sort === "newest" ? String(b.created_at || "") < String(a.created_at || "") ? -1 : 1 : a.full_name.localeCompare(b.full_name));
+  const picked = list.filter((s: any) => pickedIds.has(s.id));
+  const togglePick = (sid: string) => setPickedIds((prev) => { const n = new Set(prev); if (n.has(sid)) n.delete(sid); else n.add(sid); return n; });
   const selAddCls = d.classes.find((c: any) => c.id === f.class_id);
   const paidCount = d.students.filter((s: any) => paidSet.has(s.id)).length;
   const presentToday = d.attendance.filter((a: any) => String(a.date).slice(0, 10) === todayKey && (a.status === "present" || a.status === "late")).length;
   const openAdd = () => { setFerr(""); setOpen(true); };
+
+
+  async function bulkMove(e: any) {
+    e.preventDefault(); setFerr("");
+    const dest = d.classes.find((x: any) => x.id === bulkClass);
+    if (!dest) { setFerr("Choose the destination class."); return; }
+    const blocked = picked.filter((s: any) => !canAddGender(s.gender || "", dest).ok);
+    if (blocked.length) { setFerr(`${blocked.length} student(s) don't fit ${dest.name} (${modeLabel(classMode(dest))}). Unselect them first.`); return; }
+    setBusy(true); const todayD = new Date().toISOString().slice(0, 10);
+    for (const s of picked) {
+      await supabase.from("class_history").update({ to_date: todayD }).eq("student_id", s.id).is("to_date", null);
+      await supabase.from("students").update({ class_id: dest.id }).eq("id", s.id);
+      await supabase.from("class_history").insert({ organization_id: scopeOrg(), owner_id: ownerId(), student_id: s.id, class_name: dest.name, from_date: todayD, note: "Transferred (bulk)" });
+    }
+    setBusy(false);
+    await audit(profile, scopeOrg(), "students_transferred_bulk", "student", `${picked.length} → ${dest.name}`);
+    toast.success(`${picked.length} student(s) moved`, `Now in ${dest.name} · history saved`);
+    setBulkClassOpen(false); setPickedIds(new Set()); setSelMode(false); load();
+  }
+  async function bulkMark(e: any) {
+    e.preventDefault(); setFerr("");
+    if (!bulkAtt.date) { setFerr("Choose a date."); return; }
+    setBusy(true);
+    const rows = picked.map((s: any) => ({ organization_id: scopeOrg(), owner_id: ownerId(), student_id: s.id, class_id: s.class_id, date: bulkAtt.date, status: bulkAtt.status, marked_by: profile?.id }));
+    const { error } = await supabase.from("attendance").upsert(rows, { onConflict: "student_id,date" });
+    setBusy(false);
+    if (error) { setFerr(error.message); toast.error("Could not mark attendance", error.message); return; }
+    toast.success("Attendance saved", `${picked.length} student(s) · ${bulkAtt.date} · ${bulkAtt.status}`);
+    setBulkAttOpen(false); setPickedIds(new Set()); setSelMode(false); load();
+  }
+  async function bulkDeactivate() {
+    setBusy(true);
+    const { error } = await supabase.from("students").update({ is_active: false }).in("id", [...pickedIds]);
+    setBusy(false);
+    if (error) { toast.error("Could not deactivate", error.message); return; }
+    toast.success(`${picked.length} student(s) deactivated`, "Reactivate any time from the student's profile edit.");
+    setDeactOpen(false); setPickedIds(new Set()); setSelMode(false); load();
+  }
+  function bulkRemind() {
+    const dues = picked.filter((s: any) => !paidSet.has(s.id) && s.parent_whatsapp);
+    if (!dues.length) { toast.info("No reminders to send", "Selected students are fee-clear or have no WhatsApp number."); return; }
+    const s0 = dues[0];
+    window.open(`https://wa.me/${waDigits(s0.parent_whatsapp)}?text=${encodeURIComponent(`Assalam-o-Alaikum ${s0.parent_name || "Parent"}, fee for ${s0.full_name} is pending. Please clear it. — ${d.org?.name || "ClassDesk"}`)}`, "_blank");
+    toast.info("Opening WhatsApp…", `${dues.length} parent(s) selected — send, then repeat for the rest from each profile.`);
+  }
 
   return <Gate><Shell title="Students" sub="Tap any card to open the student profile.">
     <PageHeader icon={Users} title="Students" sub="Every student in your organisation — tap a card for the full heart profile."
@@ -96,8 +148,14 @@ export default function Students() {
       </div>
       <div className="row" style={{ marginTop: 8, flexWrap: "wrap" }} role="tablist" aria-label="Student view">
         {([["cards", LayoutGrid, "Cards"], ["list", ListIcon, "List"], ["board", Columns3, "Board by class"]] as const).map(([v, I, l]) =>
-          <button key={v} role="tab" aria-selected={view === v} className={view === v ? "pill on" : "pill"} onClick={() => setView(v)}><I size={14} /> {l}</button>)}
+          <button key={v} role="tab" aria-selected={view === v} className={view === v ? "pill on" : "pill"} onClick={() => { setView(v); try { localStorage.setItem("cd_students_view", v); } catch {} }}><I size={14} /> {l}</button>)}
         <span className="small muted">{list.length} student(s) shown</span>
+        <span style={{ flex: 1 }} />
+        <select className="inp" style={{ width: 170 }} value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort students">
+          <option value="name">Sort: Name A–Z</option><option value="fee-desc">Sort: Fee high → low</option><option value="newest">Sort: Newest first</option>
+        </select>
+        {(q || cls || gf) ? <button className="btn ghost small" onClick={() => { setQ(""); setCls(""); setGf(""); }}>Clear filters</button> : null}
+        {canWrite ? <button className={selMode ? "btn small gold" : "btn ghost small"} onClick={() => { setSelMode(!selMode); if (selMode) setPickedIds(new Set()); }}><Check size={14} /> {selMode ? "Selecting…" : "Select"}</button> : null}
       </div>
     </Toolbar>
 
@@ -105,13 +163,17 @@ export default function Students() {
       : !list.length ? <EmptyState icon={Search} title="No student matches" text="Try a different search, class or gender filter." actionLabel="Clear filters" onAction={() => { setQ(""); setCls(""); setGf(""); }} />
       : view === "cards" ? <>
         <div className="grid g3" style={{ marginTop: 6 }}>
-          {list.map((s: any, i: number) => { const pct = attPct(s.id); const paid = paidSet.has(s.id); return (
-            <EntityCard key={s.id} href={`/students/${s.id}`} name={s.full_name} index={i} title={<>{s.full_name} {s.is_sample ? <span className="badge gold">SAMPLE</span> : null}</>}
+          {list.map((s: any, i: number) => { const pct = attPct(s.id); const paid = paidSet.has(s.id); const on = pickedIds.has(s.id); return (
+            <div key={s.id} style={{ position: "relative" }}>
+            {selMode ? <button aria-label={on ? "Deselect" : "Select"} onClick={() => togglePick(s.id)} style={{ position: "absolute", top: 10, right: 10, width: 30, height: 30, borderRadius: "50%", border: on ? "2px solid var(--gold)" : "2px solid #c9d8d0", background: on ? "var(--gold)" : "#fff", color: "#12211d", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", zIndex: 2 }}>{on ? <Check size={16} strokeWidth={3} /> : null}</button> : null}
+            {on ? <div className="sel-ring" style={{ position: "absolute", inset: 0, borderRadius: 16, pointerEvents: "none", zIndex: 1 }} /> : null}
+            <EntityCard href={`/students/${s.id}`} name={s.full_name} index={i} title={<>{s.full_name} {s.is_sample ? <span className="badge gold">SAMPLE</span> : null}</>}
               meta={<>{className(d.classes, s.class_id)} · {genderBadge(s.gender || "")} {s.gender || "gender not set"}{s.campus ? ` · ${s.campus} campus` : ""}</>}
               badges={<>{pct !== null ? <span className={`badge ${pct >= 85 ? "ok" : pct >= 70 ? "warn" : "bad"}`}>Attendance {pct}%</span> : <span className="badge">no attendance yet</span>}
                 <span className={`badge ${paid ? "ok" : "warn"}`}>{paid ? "fee paid" : "fee pending"}</span>{!s.is_active ? <span className="badge bad">inactive</span> : null}</>}
               stats={[{ label: "Monthly fee", value: fmtRs(s.monthly_fee) }, ...(pct !== null ? [{ label: "Attendance", value: pct + "%" }] : [])]}
               actions={s.parent_whatsapp ? <IconAction external href={`https://wa.me/${waDigits(s.parent_whatsapp)}`} label={`WhatsApp ${s.parent_name || "parent"}`} icon={MessageCircle} /> : null} />
+            </div>
           ); })}
         </div>
       </>
@@ -127,8 +189,8 @@ export default function Students() {
           </div>); })}
       </div>
       : <div className="card" style={{ overflowX: "auto", marginTop: 6, padding: 6 }}>
-        <table className="responsive"><thead><tr><th>Student</th><th>♂/♀</th><th>Class</th><th>Parent WhatsApp</th><th>Monthly fee</th><th></th></tr></thead><tbody>
-          {list.map((s: any) => <tr key={s.id}><td data-label="Student"><Link href={`/students/${s.id}`}><b>{s.full_name}</b></Link> {s.is_sample ? <span className="badge gold">SAMPLE</span> : null} {!s.is_active ? <span className="badge bad">inactive</span> : null}</td><td data-label="Gender" title={s.gender || "not set"}>{genderBadge(s.gender || "")}</td><td data-label="Class">{className(d.classes, s.class_id)}</td><td data-label="Parent WhatsApp">{s.parent_whatsapp || "—"}</td><td data-label="Monthly fee">{fmtRs(s.monthly_fee)}{s.discount_pct ? ` (-${s.discount_pct}%)` : ""}</td><td><Link href={`/students/${s.id}`}>Open heart →</Link></td></tr>)}
+        <table className="responsive"><thead><tr>{selMode ? <th aria-label="Select"></th> : null}<th>Student</th><th>♂/♀</th><th>Class</th><th>Parent WhatsApp</th><th>Monthly fee</th><th></th></tr></thead><tbody>
+          {list.map((s: any) => <tr key={s.id}>{selMode ? <td data-label="Select"><button aria-label={pickedIds.has(s.id) ? "Deselect" : "Select"} onClick={() => togglePick(s.id)} style={{ width: 28, height: 28, borderRadius: 8, border: pickedIds.has(s.id) ? "2px solid var(--gold)" : "2px solid #c9d8d0", background: pickedIds.has(s.id) ? "var(--gold)" : "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>{pickedIds.has(s.id) ? <Check size={15} strokeWidth={3} /> : null}</button></td> : null}<td data-label="Student"><Link href={`/students/${s.id}`}><b>{s.full_name}</b></Link> {s.is_sample ? <span className="badge gold">SAMPLE</span> : null} {!s.is_active ? <span className="badge bad">inactive</span> : null}</td><td data-label="Gender" title={s.gender || "not set"}>{genderBadge(s.gender || "")}</td><td data-label="Class">{className(d.classes, s.class_id)}</td><td data-label="Parent WhatsApp">{s.parent_whatsapp || "—"}</td><td data-label="Monthly fee">{fmtRs(s.monthly_fee)}{s.discount_pct ? ` (-${s.discount_pct}%)` : ""}</td><td><Link href={`/students/${s.id}`}>Open heart →</Link></td></tr>)}
         </tbody></table>
       </div>}
 
@@ -160,5 +222,38 @@ export default function Students() {
       <label className="btn gold" style={{ width: "100%" }}><Upload size={17} /> Choose CSV file<input type="file" accept=".csv" hidden onChange={importCSV} /></label>
       <p className="small muted" style={{ marginBottom: 0 }}>Rows that don't fit (e.g. gender vs class type) are skipped and reported after import.</p>
     </Modal>
-  </Shell></Gate>;
+  
+    <BulkBar count={picked.length} noun="student(s) selected" onClear={() => { setPickedIds(new Set()); setSelMode(false); }}>
+      <button className="btn small gold" onClick={bulkRemind}><Bell size={14} /> Remind fees</button>
+      <button className="btn small ghost" style={{ color: "#fff", borderColor: "rgba(255,255,255,.4)" }} onClick={() => { downloadCSV("students-selected.csv", picked.map((s: any) => ({ name: s.full_name, class: className(d.classes, s.class_id), roll: s.roll_no || "", gender: s.gender || "", parent: s.parent_name || "", whatsapp: s.parent_whatsapp || "", monthly_fee: s.monthly_fee }))); toast.success("CSV exported", `${picked.length} student(s)`); }}><Download size={14} /> CSV</button>
+      <button className="btn small ghost" style={{ color: "#fff", borderColor: "rgba(255,255,255,.4)" }} onClick={() => { setFerr(""); setBulkAttOpen(true); }}><CalendarCheck2 size={14} /> Mark attendance</button>
+      <button className="btn small ghost" style={{ color: "#fff", borderColor: "rgba(255,255,255,.4)" }} onClick={() => { setFerr(""); setBulkClassOpen(true); }}><ArrowRight size={14} /> Move class</button>
+      <button className="btn small danger" onClick={() => setDeactOpen(true)}><UserX size={14} /> Deactivate</button>
+    </BulkBar>
+
+    <Modal open={bulkClassOpen} onClose={() => setBulkClassOpen(false)} title={`Move ${picked.length} student(s)`} sub="History saved per student." icon={Users} locked={busy}
+      footer={<><button className="btn ghost" onClick={() => setBulkClassOpen(false)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={bulkMove} disabled={busy}>{busy ? "Moving…" : "Move selected"}</button></>}>
+      {ferr ? <div className="msgbar err"><CircleAlert size={17} /><span>{ferr}</span></div> : null}
+      <form onSubmit={bulkMove}>
+        <Field label="Destination class" icon={School} required hint="Students whose gender doesn't fit are flagged before anything moves.">
+          <select className="inp" required value={bulkClass} onChange={(e) => setBulkClass(e.target.value)}><option value="">Choose class…</option>{d.classes.map((x: any) => <option key={x.id} value={x.id}>{x.name} {x.section} — {modeLabel(classMode(x))}{x.campus ? ` · ${x.campus}` : ""}</option>)}</select>
+        </Field>
+        <button type="submit" style={{ display: "none" }} aria-hidden="true" tabIndex={-1} />
+      </form>
+    </Modal>
+
+    <Modal open={bulkAttOpen} onClose={() => setBulkAttOpen(false)} title={`Mark attendance — ${picked.length} selected`} icon={CalendarCheck2} locked={busy}
+      footer={<><button className="btn ghost" onClick={() => setBulkAttOpen(false)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={bulkMark} disabled={busy}>{busy ? "Saving…" : "Save marks"}</button></>}>
+      {ferr ? <div className="msgbar err"><CircleAlert size={17} /><span>{ferr}</span></div> : null}
+      <form onSubmit={bulkMark}>
+        <Field label="Date" icon={CalendarCheck2} required><input className="inp" type="date" required value={bulkAtt.date} onChange={(e) => setBulkAtt({ ...bulkAtt, date: e.target.value })} /></Field>
+        <Field label="Status"><ChipSelect value={bulkAtt.status} onChange={(v) => setBulkAtt({ ...bulkAtt, status: v })} options={[{ value: "present", label: "Present" }, { value: "absent", label: "Absent" }, { value: "late", label: "Late" }, { value: "leave", label: "Leave" }]} /></Field>
+        <button type="submit" style={{ display: "none" }} aria-hidden="true" tabIndex={-1} />
+      </form>
+    </Modal>
+
+    <Confirm open={deactOpen} onClose={() => setDeactOpen(false)} title={`Deactivate ${picked.length} student(s)?`} confirmLabel="Yes, deactivate"
+      body="They disappear from active lists, attendance and fee dues. Records are kept — reactivate any time from Edit on the student's profile. Nothing is deleted."
+      busy={busy} onConfirm={bulkDeactivate} />
+</Shell></Gate>;
 }

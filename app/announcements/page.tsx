@@ -5,8 +5,8 @@ import Shell from "@/components/Shell";
 import { useApp, audit } from "@/lib/store";
 import { fetchAll } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
-import { Modal, Field, ChipSelect, PageHeader, AddBtn, FAB, EmptyState, SkeletonCards, SkeletonHero, Avatar, useToast } from "@/components/ui";
-import { Megaphone, MessageSquare, Bell, Lightbulb, Send, Reply, SquarePlus, CircleAlert } from "lucide-react";
+import { Modal, Field, ChipSelect, PageHeader, AddBtn, FAB, EmptyState, SkeletonCards, SkeletonHero, Avatar, useToast, Drawer, IconAction } from "@/components/ui";
+import { Megaphone, MessageSquare, Bell, Lightbulb, Send, Reply, SquarePlus, CircleAlert, Eye } from "lucide-react";
 
 export default function Notices() {
   const { profile, scopeOrg, ownerId, canWrite } = useApp();
@@ -15,7 +15,7 @@ export default function Notices() {
   const [f, setF] = useState<any>({ title: "", body: "", kind: "general" });
   const [sug, setSug] = useState("");
   const [respFor, setRespFor] = useState<string | null>(null); const [respText, setRespText] = useState("");
-  const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false); const [ferr, setFerr] = useState("");
+  const [open, setOpen] = useState(false); const [drawerAnn, setDrawerAnn] = useState<any>(null); const [busy, setBusy] = useState(false); const [ferr, setFerr] = useState("");
 
   const load = () => fetchAll(scopeOrg(), ownerId(), profile).then(setD);
   useEffect(() => { if (profile) load(); }, [profile]); // eslint-disable-line
@@ -65,7 +65,7 @@ export default function Notices() {
       : <div className="card" style={{ padding: 6 }}>{d.announcements.map((a: any, i: number) => (
         <div key={a.id} className="row-item ui-in" style={{ alignItems: "flex-start", animationDelay: `${Math.min(i * 40, 320)}ms` }}>
           <div style={{ flex: 1, minWidth: 0 }}><b>{a.title}</b> <span className={kindCls(a.kind)}>{a.kind}</span><div className="small" style={{ marginTop: 3 }}>{a.body}</div></div>
-          <span className="muted small num" style={{ flex: "none" }}>{String(a.created_at).slice(0, 10)}</span>
+          <span className="row" style={{ gap: 8, flex: "none", alignItems: "center" }}><span className="muted small num">{String(a.created_at).slice(0, 10)}</span><IconAction onClick={() => setDrawerAnn(a)} label="View notice" icon={Eye} /></span>
         </div>))}</div>}
 
     <div className="sec-head"><span className="sec-ico gold"><Lightbulb size={19} /></span><h2 style={{ margin: 0 }}>Suggestions from everyone</h2></div>
@@ -104,5 +104,13 @@ export default function Notices() {
         <button type="submit" style={{ display: "none" }} aria-hidden="true" tabIndex={-1} />
       </form>
     </Modal>
-  </Shell></Gate>;
+  
+    <Drawer open={!!drawerAnn} onClose={() => setDrawerAnn(null)} title={drawerAnn?.title || ""} sub={drawerAnn ? `${drawerAnn.kind} · ${String(drawerAnn.created_at || "").slice(0, 10)}` : undefined} icon={Megaphone}>
+      {drawerAnn ? <div>
+        <span className={kindCls(drawerAnn.kind)}>{drawerAnn.kind}</span>
+        <p style={{ marginTop: 12, whiteSpace: "pre-wrap" }}>{drawerAnn.body}</p>
+        <p className="small muted">Posted notices also land in everyone&apos;s notifications.</p>
+      </div> : null}
+    </Drawer>
+</Shell></Gate>;
 }

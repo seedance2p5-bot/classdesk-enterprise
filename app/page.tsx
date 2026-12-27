@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react"; import Link from "next/link"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp } from "@/lib/store"; import { fetchAll, className, fmtRs } from "@/lib/data"; import { AreaChart, Bars, Donut, Sparkline, fmtNum } from "@/components/Charts";
-import { Users, CalendarCheck2, Wallet, UserCheck, TriangleAlert, FileWarning, GraduationCap, ClipboardList, ChevronRight, Megaphone, Sparkles } from "lucide-react";
+import { Users, CalendarCheck2, Wallet, UserCheck, TriangleAlert, FileWarning, GraduationCap, ClipboardList, ChevronRight, Megaphone, Sparkles, TrendingDown, UserX, HandCoins, CalendarRange, UserPlus, Gauge } from "lucide-react";
 
 export default function Home() {
   const { profile, org, scopeOrg, ownerId } = useApp(); const [d, setD] = useState<any>(null); const [showGraphs, setShowGraphs] = useState(true);
@@ -33,6 +33,14 @@ export default function Home() {
     const testById = new Map<string, any>((d.tests || []).map((t: any) => [t.id, t]));
     const marksByStudent = new Map<string, number[]>();
     for (const m of d.marks || []) { const t = testById.get(m.test_id); if (!t || !t.max_marks) continue; const arr = marksByStudent.get(m.student_id) || []; arr.push((Number(m.marks_obtained) / Number(t.max_marks)) * 100); marksByStudent.set(m.student_id, arr); }
+    const falling = (() => { const byStu = new Map<string, {date:string;pct:number}[]>(); for (const m of d.marks || []) { const t = testById.get(m.test_id); if (!t || !t.max_marks) continue; const arr = byStu.get(m.student_id) || []; arr.push({ date: String(t.test_date || ""), pct: (Number(m.marks_obtained) / Number(t.max_marks)) * 100 }); byStu.set(m.student_id, arr); } return [...byStu.entries()].map(([sid, arr]) => { const srt = arr.sort((a, b) => a.date < b.date ? -1 : 1); const last = srt[srt.length - 1], prev = srt[srt.length - 2]; return prev ? { s: d.students.find((x: any) => x.id === sid), drop: Math.round(prev.pct - last.pct), lastPct: Math.round(last.pct), n: srt.length } : null; }).filter((x: any) => x && x.s && x.drop >= 15).sort((a: any, b: any) => b.drop - a.drop).slice(0, 3); })();
+    const absentCount = new Map<string, number>(); (d.attendance || []).forEach((a: any) => { if (a.status === "absent") absentCount.set(a.student_id, (absentCount.get(a.student_id) || 0) + 1); });
+    const chronic = [...absentCount.entries()].filter(([, n]) => n >= 5).map(([sid, n]) => ({ s: d.students.find((x: any) => x.id === sid), n })).filter((x: any) => x.s).sort((a: any, b: any) => b.n - a.n).slice(0, 3);
+    const topDefaulters = pendingStudents.map((s: any) => ({ s, due: Math.max(0, dueOf(s) - (paidMap.get(s.id) || 0)) })).sort((a: any, b: any) => b.due - a.due).slice(0, 3);
+    const dowNow = new Date().getDay() || 7; const slotKey = new Map<string, number>(); let clashes = 0; (d.slots || []).filter((s: any) => s.day_of_week === dowNow).forEach((s: any) => { const k = `${s.teacher_id || ""}|${s.period}`; const n = (slotKey.get(k) || 0) + 1; slotKey.set(k, n); if (s.teacher_id && n > 1) clashes++; });
+    const admBy = { enquiry: (d.applicants || []).filter((a: any) => a.status === "enquiry").length, trial: (d.applicants || []).filter((a: any) => a.status === "trial").length, admitted: (d.applicants || []).filter((a: any) => a.status === "admitted").length };
+    const classToday = (d.classes || []).map((c: any) => { const rows = attToday.filter((a: any) => a.class_id === c.id); return rows.length ? { c, pct: Math.round(rows.filter((a: any) => a.status === "present" || a.status === "late").length / rows.length * 100), marked: rows.length } : null; }).filter(Boolean).sort((a: any, b: any) => a.pct - b.pct).slice(0, 5);
+    const nowT = T.getHours() * 60 + T.getMinutes(); const runningNow = (d.slots || []).filter((s: any) => s.day_of_week === dowNow && s.start_time && s.end_time && (() => { const [sh, sm] = String(s.start_time).split(":").map(Number); const [eh, em] = String(s.end_time).split(":").map(Number); return nowT >= sh * 60 + sm && nowT < eh * 60 + em; })()).length;
     const weak = [...marksByStudent.entries()].map(([sid, arr]) => ({ s: d.students.find((x: any) => x.id === sid), avg: arr.reduce((a, b) => a + b, 0) / arr.length })).filter((x: any) => x.s && x.avg < 55).sort((a: any, b: any) => a.avg - b.avg).slice(0, 3);
     const upcoming = (d.tests || []).filter((t: any) => t.status === "scheduled").sort((a: any, b: any) => String(a.test_date).localeCompare(String(b.test_date)));
     const feeMonths = [...new Set((d.fees || []).map((f: any) => f.month_label).filter(Boolean))].sort().slice(-4);
@@ -46,7 +54,7 @@ export default function Home() {
     const boysAtt = attToday.filter((a: any) => ["present", "late"].includes(a.status) && d.students.find((s: any) => s.id === a.student_id)?.campus === "boys").length;
     const girlsAtt = attToday.filter((a: any) => ["present", "late"].includes(a.status) && d.students.find((s: any) => s.id === a.student_id)?.campus === "girls").length;
     const dow = T.getDay() || 7; const slotsToday = (d.slots || []).filter((s: any) => s.day_of_week === dow).sort((a: any, b: any) => a.period - b.period);
-    return { today, trend, pctToday: pctOf(today), pctYest: pctOf(yest), presentToday, markedToday: attToday.length, activeCount: active.length, feesMonth, feesLast, feesToday, teachersPresent, pendingStudents, pendingAmount, absentToday, weak, upcoming, feeBars, campusParts, boysAtt, girlsAtt, slotsToday };
+    return { today, trend, pctToday: pctOf(today), pctYest: pctOf(yest), presentToday, markedToday: attToday.length, activeCount: active.length, feesMonth, feesLast, feesToday, teachersPresent, pendingStudents, pendingAmount, absentToday, weak, falling, chronic, topDefaulters, clashes, admBy, classToday, runningNow, upcoming, feeBars, campusParts, boysAtt, girlsAtt, slotsToday };
   }, [d]);
   if (!d || !calc) return <Gate><Shell title="Dashboard"><div className="grid g4"><div className="skel" style={{ height: 110 }} /><div className="skel" style={{ height: 110 }} /><div className="skel" style={{ height: 110 }} /><div className="skel" style={{ height: 110 }} /></div><div className="skel" style={{ height: 220, marginTop: 16 }} /></Shell></Gate>;
   const role = profile?.role; const manager = ["super_admin", "principal", "hr", "accountant", "hod"].includes(role || "");
@@ -59,10 +67,10 @@ export default function Home() {
   return <Gate><Shell title={`${greet}, ${firstName || "there"}`} sub={`${dstr} · ${org?.name || "My desk"}${d.students.some((s: any) => s.is_sample) ? " · SAMPLE demo data" : ""}`}>
     <div className="hero noprint">
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 20 }}>
-        <div className="kpi"><span className="k-label"><Users size={13} style={{ verticalAlign: -2 }} /> Active students</span><span className="k-value">{calc.activeCount}</span><span className="small" style={{ color: "#a9cbc0" }}>in {d.classes.length} classes</span></div>
-        <div className="kpi"><span className="k-label"><CalendarCheck2 size={13} style={{ verticalAlign: -2 }} /> Present today</span><span className="k-value">{calc.pctToday !== null ? `${Math.round(calc.pctToday * 10) / 10}%` : "—"}</span><span className="k-delta">{calc.markedToday ? `${calc.presentToday} of ${calc.markedToday} marked` : "attendance not marked yet"}{attDelta !== null ? <> · <span className={attDelta >= 0 ? "delta-up" : "delta-down"}>{attDelta > 0 ? "+" : ""}{attDelta}% vs yesterday</span></> : null}</span><Sparkline data={calc.trend.map((t: any) => t.value)} /></div>
-        <div className="kpi"><span className="k-label"><Wallet size={13} style={{ verticalAlign: -2 }} /> Collected this month</span><span className="k-value">{fmtRs(calc.feesMonth)}</span><span className="k-delta">{feeDelta !== null ? <span className={feeDelta >= 0 ? "delta-up" : "delta-down"}>{feeDelta > 0 ? "+" : ""}{feeDelta}% vs last month</span> : <span style={{ color: "#a9cbc0" }}>today {fmtRs(calc.feesToday)}</span>}</span></div>
-        <div className="kpi"><span className="k-label"><UserCheck size={13} style={{ verticalAlign: -2 }} /> Teachers present</span><span className="k-value">{calc.teachersPresent}</span><span className="small" style={{ color: "#a9cbc0" }}>marked attendance today</span></div>
+        <Link href="/students" className="kpi" style={{ textDecoration: "none" }} title="Open students"><span className="k-label"><Users size={13} style={{ verticalAlign: -2 }} /> Active students</span><span className="k-value">{calc.activeCount}</span><span className="small" style={{ color: "#a9cbc0" }}>in {d.classes.length} classes →</span></Link>
+        <Link href="/attendance" className="kpi" style={{ textDecoration: "none" }} title="Open attendance"><span className="k-label"><CalendarCheck2 size={13} style={{ verticalAlign: -2 }} /> Present today</span><span className="k-value">{calc.pctToday !== null ? `${Math.round(calc.pctToday * 10) / 10}%` : "—"}</span><span className="k-delta">{calc.markedToday ? `${calc.presentToday} of ${calc.markedToday} marked` : "attendance not marked yet"}{attDelta !== null ? <> · <span className={attDelta >= 0 ? "delta-up" : "delta-down"}>{attDelta > 0 ? "+" : ""}{attDelta}% vs yesterday</span></> : null}</span><Sparkline data={calc.trend.map((t: any) => t.value)} /></Link>
+        <Link href="/fees" className="kpi" style={{ textDecoration: "none" }} title="Open fee desk"><span className="k-label"><Wallet size={13} style={{ verticalAlign: -2 }} /> Collected this month</span><span className="k-value">{fmtRs(calc.feesMonth)}</span><span className="k-delta">{feeDelta !== null ? <span className={feeDelta >= 0 ? "delta-up" : "delta-down"}>{feeDelta > 0 ? "+" : ""}{feeDelta}% vs last month</span> : <span style={{ color: "#a9cbc0" }}>today {fmtRs(calc.feesToday)}</span>}</span></Link>
+        <Link href="/hr" className="kpi" style={{ textDecoration: "none" }} title="Open HR"><span className="k-label"><UserCheck size={13} style={{ verticalAlign: -2 }} /> Teachers present</span><span className="k-value">{calc.teachersPresent}</span><span className="small" style={{ color: "#a9cbc0" }}>marked attendance today</span></Link>
       </div>
     </div>
 
@@ -102,6 +110,34 @@ export default function Home() {
         <div className="between"><b>Upcoming tests</b><span className="badge">{calc.upcoming.length}</span></div>
         {calc.upcoming.slice(0, 3).map((t: any) => <div key={t.id} className="small"><Link href={`/tests`}>{t.title}</Link> <span className="muted">· {String(t.test_date || "").slice(0, 10)}</span></div>)}
         {!calc.upcoming.length ? <p className="small muted">Nothing scheduled.</p> : null}
+      </div></div>
+            <div className="card lift insight"><span className="i-icon red"><TrendingDown size={21} /></span><div style={{ flex: 1, minWidth: 0 }}>
+        <div className="between"><b>Falling marks</b><span className="badge bad">dropped ≥15%</span></div>
+        {calc.falling.length ? calc.falling.map((x: any) => <div key={x.s.id} className="small"><Link href={`/students/${x.s.id}?tab=tests`}>{x.s.full_name}</Link> <span className="muted">· −{x.drop}% · latest {x.lastPct}%</span></div>) : <p className="small muted">No sharp drops in recent tests.</p>}
+      </div></div>
+      <div className="card lift insight"><span className="i-icon amber"><UserX size={21} /></span><div style={{ flex: 1, minWidth: 0 }}>
+        <div className="between"><b>Chronic absentees</b><span className="badge warn">5+ absent</span></div>
+        {calc.chronic.length ? calc.chronic.map((x: any) => <div key={x.s.id} className="small"><Link href={`/students/${x.s.id}?tab=attendance`}>{x.s.full_name}</Link> <span className="muted">· {x.n} days absent · {className(d.classes, x.s.class_id)}</span></div>) : <p className="small muted">Nobody at 5+ absences.</p>}
+        <div className="row" style={{ marginTop: 8 }}>{calc.chronic.length ? <Link className="btn small gold" href="/whatsapp">WhatsApp parents</Link> : null}</div>
+      </div></div>
+      <div className="card lift insight"><span className="i-icon gold"><HandCoins size={21} /></span><div style={{ flex: 1, minWidth: 0 }}>
+        <div className="between"><b>Top fee defaulters</b><span className="badge warn">{calc.pendingStudents.length} pending</span></div>
+        {calc.topDefaulters.length ? calc.topDefaulters.map((x: any) => <div key={x.s.id} className="small"><Link href={`/students/${x.s.id}?tab=fees`}>{x.s.full_name}</Link> <span className="muted">· due <b className="num">{fmtRs(x.due)}</b></span></div>) : <p className="small muted">Everyone is fee-clear this month.</p>}
+        <div className="row" style={{ marginTop: 8 }}><Link className="btn small ghost" href="/fees">Open fee desk <ChevronRight size={14} /></Link></div>
+      </div></div>
+      <div className="card lift insight"><span className="i-icon "><CalendarRange size={21} /></span><div style={{ flex: 1, minWidth: 0 }}>
+        <div className="between"><b>Timetable clashes today</b><span className={`badge ${calc.clashes ? "bad" : "ok"}`}>{calc.clashes ? calc.clashes : "clear"}</span></div>
+        <p className="small muted">{calc.clashes ? "A teacher has two lectures in the same period today — fix from the Timetable." : "No teacher is double-booked today."}</p>
+        <div className="row" style={{ marginTop: 8 }}><Link className="btn small ghost" href="/timetable">Timetable <ChevronRight size={14} /></Link></div>
+      </div></div>
+      <div className="card lift insight"><span className="i-icon green"><UserPlus size={21} /></span><div style={{ flex: 1, minWidth: 0 }}>
+        <div className="between"><b>Admissions pipeline</b><span className="badge num">{calc.admBy.enquiry + calc.admBy.trial} open</span></div>
+        <div className="small"><span className="badge">Enquiry {calc.admBy.enquiry}</span> <span className="badge gold">Trial {calc.admBy.trial}</span> <span className="badge ok">Admitted {calc.admBy.admitted}</span></div>
+        <div className="row" style={{ marginTop: 8 }}><Link className="btn small ghost" href="/admissions">Pipeline <ChevronRight size={14} /></Link></div>
+      </div></div>
+      <div className="card lift insight"><span className="i-icon teal"><Gauge size={21} /></span><div style={{ flex: 1, minWidth: 0 }}>
+        <div className="between"><b>Class attendance today</b><span className="badge num">{calc.runningNow} periods live now</span></div>
+        {calc.classToday.length ? calc.classToday.map((x: any) => <div key={x.c.id} className="row" style={{ margin: "6px 0", alignItems: "center" }}><Link className="small linkname" style={{ width: 150, flex: "none", minWidth: 0 }} href={`/classes/${x.c.id}?tab=attendance`}>{className(d.classes, x.c.id)}</Link><span className="bar" style={{ flex: 1, height: 8 }}><i style={{ width: x.pct + "%", background: x.pct >= 75 ? undefined : "#b45309" }} /></span><span className="badge num" style={{ flex: "none" }}>{x.pct}%</span></div>) : <p className="small muted">Attendance not marked yet today.</p>}
       </div></div>
       {trialSoon !== null && trialSoon < 7 ? <div className="card lift insight"><span className="i-icon amber"><GraduationCap size={21} /></span><div><b>Trial ending soon</b><p className="small muted">{trialSoon < 0 ? "Trial days finished — ask Abdullah to add days." : `${Math.ceil(trialSoon)} day(s) left. Ask Abdullah to add days or convert to paid.`}</p></div></div> : null}
       {manager ? <div className="card lift insight"><span className="i-icon green"><UserCheck size={21} /></span><div style={{ flex: 1 }}>

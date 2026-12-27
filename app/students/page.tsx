@@ -8,18 +8,21 @@ import { fetchAll, className, fmtRs } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
 import { downloadCSV } from "@/lib/csv";
 import { canAddGender, classSuffix, classMode, modeLabel, genderBadge } from "@/lib/flex";
-import { Modal, Confirm, Field, ChipSelect, PageHeader, AddBtn, FAB, EntityCard, EmptyState, SkeletonCards, SkeletonHero, Toolbar, IconAction, BulkBar, useToast } from "@/components/ui";
+import { Modal, Confirm, Field, ChipSelect, PageHeader, AddBtn, FAB, EntityCard, EmptyState, SkeletonCards, SkeletonHero, Toolbar, IconAction, BulkBar, Avatar, useToast } from "@/components/ui";
 import { Users, UserPlus, Search, School, Phone, MessageCircle, Wallet, Download, Upload, LayoutGrid, List as ListIcon, Columns3, ClipboardList, CalendarCheck2, CircleAlert, Check, Bell, ArrowRight, UserX } from "lucide-react";
 
 const waDigits = (w: string) => { const d = (w || "").replace(/\D/g, ""); return d.startsWith("0") ? "92" + d.slice(1) : d; };
 
 export default function Students() {
-  const { profile, scopeOrg, ownerId, canWrite } = useApp();
+  const { profile, scopeOrg, ownerId, canWrite, can } = useApp(); const feesView = can("fees", "view");
   const toast = useToast();
   const [d, setD] = useState<any>(null);
   const [q, setQ] = useState(""); const [cls, setCls] = useState(""); const [gf, setGf] = useState("");
   const [view, setView] = useState<"list" | "cards" | "board">(() => { try { return (localStorage.getItem("cd_students_view") as any) || "cards"; } catch { return "cards"; } });
   const [sort, setSort] = useState("name");
+  const [mainTab, setMainTab] = useState<string>(() => { try { return localStorage.getItem("cd_students_main") || "classes"; } catch { return "classes"; } });
+  const [cq, setCq] = useState("");
+  const setMain = (v: string) => { setMainTab(v); try { localStorage.setItem("cd_students_main", v); } catch {} };
   const [selMode, setSelMode] = useState(false); const [pickedIds, setPickedIds] = useState<Set<string>>(new Set());
   const [bulkClassOpen, setBulkClassOpen] = useState(false); const [bulkAttOpen, setBulkAttOpen] = useState(false); const [deactOpen, setDeactOpen] = useState(false);
   const [bulkClass, setBulkClass] = useState(""); const [bulkAtt, setBulkAtt] = useState<any>({ date: "", status: "present" });
@@ -126,6 +129,44 @@ export default function Students() {
     toast.info("Opening WhatsApp…", `${dues.length} parent(s) selected — send, then repeat for the rest from each profile.`);
   }
 
+  if (mainTab === "classes") {
+    const todayAtt = d.attendance.filter((a: any) => String(a.date).slice(0, 10) === todayKey);
+    const clsCards = d.classes.filter((c: any) => !cq.trim() || `${c.name} ${c.section || ""} ${c.campus || ""} ${c.program || ""} ${c.stream || ""}`.toLowerCase().includes(cq.trim().toLowerCase()));
+    return <Gate><Shell title="Students" sub="Classes first — pick a class, then its students live inside.">
+      <PageHeader icon={School} title="Students by class" sub="Too many students at once confuse — start from the class. Every card shows strength and today's attendance."
+        stats={[
+          { icon: School, label: "Classes", value: d.classes.length, sub: `${d.students.length} students total` },
+          { icon: CalendarCheck2, label: "Present today", value: presentToday, sub: todayKey },
+          { icon: Users, label: "Your view", value: profile?.role === "teacher" ? "My classes only" : "Whole organisation", sub: "teacher = assigned/in-charge" },
+        ]} />
+      <div className="row" style={{ marginBottom: 14, flexWrap: "wrap" }}>
+        <button className="btn small" onClick={() => setMain("classes")}><School size={15} /> Classes first</button>
+        <button className="btn small ghost" onClick={() => setMain("all")}><Users size={15} /> All students (search)</button>
+        <span className="search-wrap"><Search size={16} /><input className="inp" placeholder="Search class, campus, stream…" value={cq} onChange={(e) => setCq(e.target.value)} aria-label="Search classes" /></span>
+      </div>
+      {!clsCards.length ? <EmptyState icon={School} title={d.classes.length ? "No class matches your search" : "No classes yet"} text={d.classes.length ? "Try another campus or stream spelling." : "Create a class first — students are added inside it."} actionLabel={!d.classes.length ? "Open Classes" : undefined} onAction={() => { location.href = "/classes"; }} />
+      : <div className="grid g3">{clsCards.map((c: any, i: number) => {
+          const members = d.students.filter((x: any) => x.class_id === c.id && x.is_active !== false);
+          const rows = todayAtt.filter((a: any) => a.class_id === c.id);
+          const pct = rows.length ? Math.round(rows.filter((a: any) => a.status === "present" || a.status === "late").length / rows.length * 100) : null;
+          const pend = feesView ? members.filter((x: any) => !paidSet.has(x.id)).length : null;
+          return <Link key={c.id} href={`/classes/${c.id}?tab=students`} className="entity-card ui-in" style={{ textDecoration: "none", color: "var(--ink)", animationDelay: `${Math.min(i * 40, 360)}ms` }}>
+            <Avatar name={c.name} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span className="ec-title">{c.name} {c.section || ""}{classSuffix(c)}</span>
+              <span className="ec-meta">{[c.campus ? `${c.campus} campus` : "", c.program || c.stream || ""].filter(Boolean).join(" · ") || "—"}</span>
+              <span className="ec-badges">{pct !== null ? <span className={`badge num ${pct >= 90 ? "ok" : pct >= 75 ? "gold" : "bad"}`}>today {pct}%</span> : <span className="badge">today not marked</span>}{pend !== null ? <span className={`badge num ${pend ? "warn" : "ok"}`}>{pend} fee pending</span> : null}</span>
+              <span className="ec-stats">
+                <span className="ec-stat"><span className="ec-stat-v num">{members.length}</span><span className="ec-stat-l">students</span></span>
+                <span className="ec-stat"><span className="ec-stat-v num">{rows.length}</span><span className="ec-stat-l">marked today</span></span>
+              </span>
+            </span>
+            <ArrowRight size={18} style={{ color: "var(--gold-dark)", flex: "none" }} />
+          </Link>; })}</div>}
+      <p className="small muted" style={{ marginTop: 14 }}>Principal/search shortcut: <button className="linkbtn small" onClick={() => setMain("all")}>All students →</button> opens the full searchable list with filters and bulk actions.</p>
+    </Shell></Gate>;
+  }
+
   return <Gate><Shell title="Students" sub="Tap any card to open the student profile.">
     <PageHeader icon={Users} title="Students" sub="Every student in your organisation — tap a card for the full heart profile."
       stats={[
@@ -134,6 +175,10 @@ export default function Students() {
         { icon: CalendarCheck2, label: "Present today", value: presentToday, sub: todayKey },
       ]}
       actions={canWrite ? <AddBtn onClick={openAdd}>Add student</AddBtn> : null} />
+    <div className="row" style={{ marginBottom: 14 }}>
+      <button className="btn small ghost" onClick={() => setMain("classes")}><School size={15} /> Classes first</button>
+      <button className="btn small"><Users size={15} /> All students (search)</button>
+    </div>
 
     <Toolbar>
       <div className="row" style={{ flexWrap: "wrap" }}>

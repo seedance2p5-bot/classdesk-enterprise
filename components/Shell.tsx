@@ -5,9 +5,44 @@ import { LayoutDashboard, Users, UserPlus, BriefcaseBusiness, CalendarCheck2, Cl
 import { ROUTE_MODULE, moduleForPath, MODULE_MAP } from "@/lib/perms";
 
 const ICONS: Record<string, any> = { "/": LayoutDashboard, "/students": Users, "/classes": School, "/teachers": GraduationCap, "/hr": BriefcaseBusiness, "/admissions": UserPlus, "/attendance": CalendarCheck2, "/tests": ClipboardList, "/results": Award, "/timetable": CalendarRange, "/exam": GraduationCap, "/fees": Wallet, "/reports": ChartColumn, "/whatsapp": MessageCircle, "/announcements": Megaphone, "/library": BookOpen, "/transport": Bus, "/audit": ScrollText, "/settings": Settings, "/admin": ShieldCheck, "/dgm": Eye, "/permissions": KeyRound };
-const GROUPS: [string, string[]][] = [["Overview", ["/"]], ["People", ["/students", "/classes", "/teachers", "/hr", "/admissions"]], ["Studies", ["/attendance", "/tests", "/results", "/timetable", "/exam"]], ["Money", ["/fees", "/reports"]], ["Communication", ["/whatsapp", "/announcements", "/library", "/transport"]], ["System", ["/dgm", "/audit", "/settings", "/admin", "/permissions"]]];
+const GROUPS: [string, string[]][] = [["Overview", ["/"]], ["People", ["/classes", "/students", "/teachers", "/hr", "/admissions"]], ["Studies", ["/attendance", "/tests", "/results", "/timetable", "/exam"]], ["Money", ["/fees", "/reports"]], ["Communication", ["/whatsapp", "/announcements", "/library", "/transport"]], ["System", ["/dgm", "/audit", "/settings", "/admin", "/permissions"]]];
 const DOMAIN: Record<string, string[]> = { accountant: ["/", "/students", "/classes", "/fees", "/reports", "/announcements", "/settings"], reception: ["/", "/admissions", "/students", "/classes", "/announcements", "/settings"], library: ["/", "/library", "/students", "/classes", "/teachers", "/settings"], transport: ["/", "/transport", "/students", "/classes", "/settings"], hr: ["/", "/hr", "/students", "/classes", "/teachers", "/timetable", "/reports", "/announcements", "/settings"], exam_controller: ["/", "/tests", "/results", "/exam", "/classes", "/teachers", "/settings"], teacher: ["/", "/students", "/classes", "/teachers", "/attendance", "/tests", "/results", "/timetable", "/whatsapp", "/announcements", "/settings"], solo_teacher: ["/", "/students", "/classes", "/teachers", "/attendance", "/tests", "/results", "/timetable", "/whatsapp", "/announcements", "/settings"] };
 
+
+// v3.8 NAV PLANS — only the items each role actually needs, intersected live
+// with the permission system (can(module,'view')) so revoking a grant hides
+// its nav item immediately. Bottom nav = top 4 of the plan + More sheet.
+const NAV_LABELS: Record<string, string> = { "/": "Dashboard", "/classes": "Classes", "/students": "Students", "/teachers": "Teachers", "/attendance": "Attendance", "/timetable": "Timetable", "/tests": "Tests", "/results": "Results", "/fees": "Fees", "/admissions": "Admissions", "/hr": "HR", "/library": "Library", "/transport": "Transport", "/whatsapp": "WhatsApp", "/announcements": "Notices", "/reports": "Reports", "/audit": "Audit log", "/settings": "Settings", "/permissions": "Permissions", "/dgm": "DGM home", "/exam": "Exams" };
+const NAV_PLAN: Record<string, string[]> = {
+  super_admin: ["/", "/admin", "/permissions", "/classes", "/students", "/teachers", "/audit", "/settings"],
+  sub_super_admin: ["/", "/dgm", "/admin", "/fees", "/reports", "/classes", "/students"],
+  principal: ["/", "/classes", "/students", "/teachers", "/attendance", "/timetable", "/tests", "/results", "/fees", "/admissions", "/hr", "/library", "/transport", "/whatsapp", "/announcements", "/reports", "/permissions", "/audit", "/settings"],
+  accountant: ["/", "/fees", "/students", "/reports", "/announcements"],
+  reception: ["/", "/admissions", "/students", "/classes", "/fees", "/whatsapp", "/announcements"],
+  hr: ["/", "/teachers", "/hr", "/attendance", "/announcements", "/students", "/reports"],
+  exam_controller: ["/", "/tests", "/results", "/classes", "/students", "/timetable", "/reports"],
+  hod: ["/", "/teachers", "/classes", "/students", "/tests", "/results", "/timetable", "/attendance"],
+  class_incharge: ["/", "/classes", "/students", "/attendance", "/tests", "/timetable", "/announcements"],
+  teacher: ["/", "/classes", "/attendance", "/timetable", "/tests", "/announcements", "/whatsapp"],
+  library: ["/", "/library", "/students", "/reports", "/announcements"],
+  transport: ["/", "/transport", "/students", "/announcements"],
+  solo_teacher: ["/", "/students", "/classes", "/attendance", "/tests", "/fees", "/timetable", "/whatsapp"],
+};
+const BOTTOM_PLAN: Record<string, string[]> = {
+  super_admin: ["/", "/admin", "/permissions", "/students"],
+  sub_super_admin: ["/", "/dgm", "/admin", "/fees"],
+  principal: ["/", "/students", "/attendance", "/fees"],
+  accountant: ["/", "/fees", "/students", "/reports"],
+  reception: ["/", "/admissions", "/students", "/announcements"],
+  hr: ["/", "/teachers", "/hr", "/attendance"],
+  exam_controller: ["/", "/tests", "/results", "/classes"],
+  hod: ["/", "/classes", "/students", "/tests"],
+  class_incharge: ["/", "/classes", "/attendance", "/tests", "/students"],
+  teacher: ["/", "/classes", "/attendance", "/tests"],
+  library: ["/", "/library", "/students", "/reports"],
+  transport: ["/", "/transport", "/students", "/announcements"],
+  solo_teacher: ["/", "/students", "/attendance", "/fees", "/tests"],
+};
 export default function Shell({ children, title, sub }: { children: React.ReactNode; title: string; sub?: string }) {
   const p = usePathname(); const r = useRouter(); const { profile, org, scopeOrg, ownerId, effectiveOrgId, setEffectiveOrgId, viewRole, setViewRole, user, can, permsLoaded } = useApp();
   const [camp, setCamp] = useState<string>(() => { try { return sessionStorage.getItem("cd_campus") || "all"; } catch { return "all"; } });
@@ -21,11 +56,10 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
   useEffect(() => { const el = coverRef.current; if (!el) return; const set = () => document.documentElement.style.setProperty("--cover-h", el.offsetHeight + "px"); set(); const ro = new ResizeObserver(set); ro.observe(el); return () => ro.disconnect(); }, []);
   const isSuper = profile?.role === "super_admin"; const role = viewRole || profile?.role || "";
 
-  const allLinks: [string, string][] = [["/", "Dashboard"], ["/students", "Students"], ["/classes", "Classes"], ["/teachers", "Teachers"], ["/attendance", "Attendance"], ["/tests", "Tests"], ["/results", "Results"], ["/fees", "Fees"], ["/timetable", "Timetable"], ["/whatsapp", "WhatsApp"], ["/announcements", "Notices"], ["/reports", "Reports"], ["/hr", "HR"], ["/admissions", "Admissions"], ["/library", "Library"], ["/transport", "Transport"], ["/exam", "Exams"], ["/audit", "Audit log"], ["/settings", "Settings"]];
-  if (isSuper) allLinks.push(["/admin", "Super Admin"]);
-  if (can("permissions", "view")) allLinks.push(["/permissions", "Permissions"]);
-  if (profile?.role === "sub_super_admin") allLinks.splice(1, allLinks.length - 1, ["/dgm", "DGM home"], ["/admin", "Clients & collection"]);
-  const domLinksRaw = (!isSuper && profile?.role && DOMAIN[profile.role]) ? allLinks.filter(([h]) => DOMAIN[profile.role].includes(h)) : allLinks;
+  const effNavRole = (isSuper && viewRole) ? viewRole : (profile?.role || "");
+  const navPlan = NAV_PLAN[effNavRole];
+  const allLinks: [string, string][] = navPlan ? navPlan.map((h) => [h, h === "/admin" ? (effNavRole === "super_admin" ? "Organisations" : "Clients & collection") : (NAV_LABELS[h] || h)] as [string, string]) : [["/", "Dashboard"], ["/classes", "Classes"], ["/students", "Students"], ["/teachers", "Teachers"], ["/attendance", "Attendance"], ["/tests", "Tests"], ["/results", "Results"], ["/fees", "Fees"], ["/timetable", "Timetable"], ["/whatsapp", "WhatsApp"], ["/announcements", "Notices"], ["/reports", "Reports"], ["/hr", "HR"], ["/admissions", "Admissions"], ["/library", "Library"], ["/transport", "Transport"], ["/exam", "Exams"], ["/audit", "Audit log"], ["/settings", "Settings"]];
+  const domLinksRaw = allLinks;
   const domLinks = permsLoaded ? domLinksRaw.filter(([h]) => { const m = ROUTE_MODULE[h]; return !m || can(m, "view"); }) : domLinksRaw;
   const grouped = useMemo(() => GROUPS.map(([g, hrefs]) => [g, domLinks.filter(([h]) => hrefs.includes(h))] as [string, [string, string][]]).filter(([, ls]) => ls.length), [domLinks.length, profile?.role]); // eslint-disable-line
   const initials = (profile?.full_name || "?").split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
@@ -137,16 +171,15 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
           <Link className="btn gold" href="/">Back to dashboard</Link>
         </div> : children}</main>
       <nav className="bottomnav noprint">
-        {[["/", "Home", Home], ["/students", "Students", Users], ["/attendance", "Attendance", CalendarCheck2], ["/fees", "Fees", Wallet]].filter(([h]: any) => { const m = ROUTE_MODULE[h]; return !permsLoaded || !m || can(m, "view"); }).map(([h, l, Ic]: any) => <Link key={h} href={h} className={p === h || (h !== "/" && p?.startsWith(h)) ? "on" : ""}><Ic size={21} />{l}</Link>)}
+        {(BOTTOM_PLAN[effNavRole] || ["/", "/students", "/attendance", "/fees"]).map((h) => [h, h === "/" ? "Home" : (NAV_LABELS[h] || h), ICONS[h] || ChevronRight] as any[]).filter(([h]: any) => { const mm = ROUTE_MODULE[h]; return !permsLoaded || !mm || can(mm, "view"); }).map(([h, l, Ic]: any) => <Link key={h} href={h} className={p === h || (h !== "/" && p?.startsWith(h)) ? "on" : ""}><Ic size={21} />{l}</Link>)}
         <button onClick={() => setMoreOpen(true)} style={{ flex: 1, background: "none", border: "none", color: "#cfe3da", fontSize: 11.5, fontWeight: 600, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minHeight: 60, justifyContent: "center", cursor: "pointer" }}><MoreHorizontal size={21} />More</button>
       </nav>
-      {moreOpen ? <div className="palette noprint" onClick={() => setMoreOpen(false)} style={{ alignItems: "flex-end", padding: "0 0 84px" }}>
-        <div className="palette-box" style={{ maxWidth: 620, borderRadius: "18px 18px 0 0" }} onClick={(e) => e.stopPropagation()}>
-          <div className="between" style={{ padding: "14px 16px", borderBottom: "1px solid var(--line)" }}><b>All sections</b><button className="btn small ghost" onClick={() => setMoreOpen(false)}><X size={14} /> Close</button></div>
-          <div className="grid g3" style={{ padding: 14, gap: 10 }}>{domLinks.map(([h, l]) => { const Ic = ICONS[h] || ChevronRight; return <Link key={h} href={h} onClick={() => setMoreOpen(false)} className="card lift" style={{ padding: 12, display: "flex", alignItems: "center", gap: 9, color: "var(--ink)", fontWeight: 600 }}><Ic size={19} color="var(--teal-700)" />{l}</Link>; })}</div>
-          <div style={{ padding: "0 16px 16px" }}><button className="btn ghost" style={{ width: "100%" }} onClick={async () => { await supabase.auth.signOut(); r.push("/login"); }}><LogOut size={16} /> Log out ({profile?.full_name})</button></div>
-        </div>
-      </div> : null}
+      {moreOpen ? <><div className="more-backdrop noprint" onClick={() => setMoreOpen(false)} />
+        <div className="more-sheet noprint" role="dialog" aria-label="All sections">
+          <div className="more-head"><b>All sections</b><span className="small muted">{ROLES[effNavRole]?.label || effNavRole}</span><span style={{ flex: 1 }} /><button className="btn small ghost" onClick={() => setMoreOpen(false)}><X size={15} /> Close</button></div>
+          <div className="more-grid">{domLinks.map(([h, l]) => { const Ic = ICONS[h] || ChevronRight; return <Link key={h} href={h} onClick={() => setMoreOpen(false)} className="more-item"><Ic size={19} color="var(--teal-700)" />{l}</Link>; })}</div>
+          <div className="more-foot"><button className="btn ghost" style={{ width: "100%" }} onClick={async () => { await supabase.auth.signOut(); r.push("/login"); }}><LogOut size={16} /> Log out ({profile?.full_name})</button></div>
+        </div></> : null}
       {palOpen ? <div className="palette noprint" onClick={() => setPalOpen(false)}>
         <div className="palette-box" onClick={(e) => e.stopPropagation()}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderBottom: "1px solid var(--line)" }}>

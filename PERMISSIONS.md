@@ -92,3 +92,34 @@ Bulk set (view-only / full / clear), module search, scope + expiry selectors.
 - Remove Accountant discount: revoke the user/role row — access disappears instantly (UI+DB).
 - Expire access: set expiry (30/90/365d) when granting.
 - New org defaults: edit the **Global template** role rows once; per-org rows override.
+
+---
+
+# v3.8.0 — Navigation per role (show / hide matrix)
+
+Visibility = **role nav plan** (`NAV_PLAN` in `components/Shell.tsx`) **∩** `can(module, "view")`.
+A screen shows only if it is in the role's plan **and** the permission system grants view.
+Admin can further trim any user/department via `/permissions` (deny wins). Bottom nav =
+first 4 plan items (+ Home) filtered the same way; everything else lives in the **More** sheet.
+
+| Role | Sidebar / More shows | Bottom bar |
+|---|---|---|
+| Super Admin | Dashboard · Organisations · Permissions · Classes · Students · Teachers · Audit · Settings (+ view-switch) | Dashboard, Organisations, Permissions, More |
+| Principal | Dashboard · Classes · Students · Teachers · Admissions · HR · Attendance · Timetable · Tests · Results · Fees · Library · Transport · Reports · WhatsApp · Notices · Permissions (limited) · Audit · Settings | Dashboard, Classes, Students, Attendance, More |
+| Accountant | Dashboard · Students (view) · Fees · Reports · Notices | Dashboard, Fees, Students, Reports, More |
+| Reception / Admissions | Dashboard · Admissions · Students · Classes · Fees (only if granted) · WhatsApp · Notices | Dashboard, Admissions, Students, Classes, More |
+| HR | Dashboard · Teachers · HR · Attendance · Notices · Students · Reports | Dashboard, Teachers, HR, Attendance, More |
+| Exam controller | Dashboard · Tests · Results · Classes · Students (view) · Timetable · Reports | Dashboard, Tests, Results, Classes, More |
+| HOD | Dashboard · Teachers · Classes · Students · Tests · Results · Timetable · Attendance (own dept) | Dashboard, Teachers, Classes, Students, More |
+| Class-incharge | Dashboard · Classes · Students · Attendance · Tests · Timetable · Notices | Dashboard, Classes, Attendance, Tests, More |
+| Teacher | Dashboard · Classes · Students · Attendance · Timetable · Tests · Notices · WhatsApp — **no Fees, no admin anywhere** | Dashboard, Classes, Attendance, Timetable, More |
+| Library | Dashboard · Library · Students (view) · Reports · Notices | Dashboard, Library, Students, Reports, More |
+| Transport | Dashboard · Transport · Students (view) · Notices | Dashboard, Transport, Students, Notices, More |
+| Solo tutor | Dashboard · Students · Classes · Attendance · Tests · Fees · Timetable · WhatsApp | Dashboard, Students, Attendance, Fees, More |
+| DGM (sub-super) | Dashboard · Overview · Organisations · Fees · Reports · Classes · Students (view-only: no edit grants) | Dashboard, Overview, Fees, Reports, More |
+
+Notes:
+- **Students opens Classes first** (class cards → class → its students); "All students" is a secondary view.
+- **More sheet** is a fixed bottom sheet: fully on-screen, internally scrollable, safe-area aware, backdrop/✕ close.
+- **Attendance**: teachers see only assigned/in-charge classes; reason popup (sick/family/transport/unexcused/other);
+  month register grid with holidays; WhatsApp-parents shortcut when absentees exist.

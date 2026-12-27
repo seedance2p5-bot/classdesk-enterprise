@@ -49,3 +49,10 @@ Fully variable permissions — Super Admin (Abdullah) holds ALL and assigns to e
 - **3-layer enforcement:** UI hide/disable (nav, bottom nav, dashboard fee cards, student Fees tab/hero card, collect buttons) → Shell route guard → Supabase RLS `has_perm()` on fee_transactions, marks, audit_log + perm tables. Teacher: no fees anywhere and **0 fee rows from the DB**; Accountant: collect without discount; payroll HR/Principal; audit above-hierarchy + audit/view.
 - **Matrix UI** at /permissions: Super Admin platform-wide (global + per-org), Principal clamped to his grantable set; bulk set, search, scope/expiry selectors, effective-access panel, grant-rights editor; every save = Confirm diff popup + toast + audit entry (who→whom old→new).
 - Migration 0008 + 337 seeded role grants; PERMISSIONS.md is the full logic doc.
+
+## v3.8.0 — 2026-12-27
+- More sheet fixed (on-screen, scrollable, safe-area, close button).
+- Per-role navigation plans on top of the permission system (13 roles; bottom bar = top 4 + More; sidebar grouped).
+- Students opens Classes first (cards with strength + today's attendance); All-students secondary.
+- Attendance rebuilt: own-classes for teachers, mark-all-present, absent/leave reason popup, live counts, month register grid, holidays, WhatsApp absent-parents.
+- Migration 0009: attendance.reason; reception WhatsApp grants.

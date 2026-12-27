@@ -15,4 +15,4 @@ export const ROLES: Record<string,{label:string;level:number}> = {
 };
 export const DEPARTMENTS = ["Administration","Academics","Human Resources","Accounts","Examinations","Admissions","Class Teachers","Library","Transport","IT & Support"];
 export const PERMISSIONS = ["attendance","tests_marks","fees","timetable","whatsapp","announcements","audit_below","imports_exports","principal_reports","payroll","library","transport","admissions","org_settings"];
-export type Profile = { id:string; email:string; full_name:string; role:string; level:number; organization_id:string|null; can_see_audit_below:boolean; dgm_share_pct:number; is_test:boolean };
+export type Profile = { id:string; email:string; full_name:string; role:string; level:number; organization_id:string|null; can_see_audit_below:boolean; dgm_share_pct:number; is_test:boolean; campus_pref?:string };

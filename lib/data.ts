@@ -16,6 +16,14 @@ export async function fetchAll(orgId:string|null, ownerId:string|null, viewer?:{
  const issQ=filt(supabase.from("library_issues").select("*")); const {data:issues}=await issQ;
  const histQ=filt(supabase.from("class_history").select("*").order("from_date",{ascending:false})); const {data:history}=await histQ;
  Object.assign(base,{students,classes,subjects,rooms,holidays,tests,templates,announcements,suggestions,slots,assignments,profiles:profs,books,routes,applicants,leaves,diary,attendance:attendance||[],fees:fees||[],marks:marks||[],notifications:notifications||[],plinks:plinks||[],issues:issues||[],history:history||[]});
+ const filterCampus=(camp:string)=>{ const clsSet=new Set(base.classes.filter((c:any)=>!c.campus||c.campus===camp).map((c:any)=>c.id)); const stuSet=new Set(base.students.filter((s:any)=>!s.campus||s.campus===camp).map((s:any)=>s.id));
+   // only apply when this org actually uses campuses
+   if(!base.classes.some((c:any)=>c.campus)) return;
+   base.classes=base.classes.filter((c:any)=>clsSet.has(c.id)); base.students=base.students.filter((s:any)=>stuSet.has(s.id));
+   base.attendance=base.attendance.filter((a:any)=>stuSet.has(a.student_id)); base.tests=base.tests.filter((x:any)=>clsSet.has(x.class_id));
+   base.marks=base.marks.filter((m:any)=>stuSet.has(m.student_id)); base.fees=base.fees.filter((f:any)=>stuSet.has(f.student_id));
+   base.diary=base.diary.filter((x:any)=>!x.class_id||clsSet.has(x.class_id)); base.slots=base.slots.filter((s:any)=>clsSet.has(s.class_id));
+   base.history=base.history.filter((h:any)=>stuSet.has(h.student_id)); base.plinks=base.plinks.filter((x:any)=>stuSet.has(x.student_id)); };
  if(viewer?.role==="teacher"){
   const assigned=new Set<string>([...base.assignments.filter((a:any)=>a.teacher_id===viewer.id).map((a:any)=>a.class_id),...base.slots.filter((s:any)=>s.teacher_id===viewer.id).map((s:any)=>s.class_id),...base.classes.filter((c:any)=>c.incharge_id===viewer.id).map((c:any)=>c.id)]);
   if(assigned.size){ const studSet=new Set(base.students.filter((s:any)=>assigned.has(s.class_id)).map((s:any)=>s.id));
@@ -25,6 +33,8 @@ export async function fetchAll(orgId:string|null, ownerId:string|null, viewer?:{
    base.diary=base.diary.filter((x:any)=>assigned.has(x.class_id)||studSet.has(x.student_id)); base.slots=base.slots.filter((s:any)=>s.teacher_id===viewer.id||assigned.has(s.class_id));
    base.history=base.history.filter((h:any)=>studSet.has(h.student_id)); base.plinks=base.plinks.filter((x:any)=>studSet.has(x.student_id)); }
  }
+ const pref=(viewer as any)?.campus_pref; if(pref==="boys"||pref==="girls") filterCampus(pref);
+ try{ const camp=sessionStorage.getItem("cd_campus"); const mgr=["principal","hr","accountant","exam_controller","reception","hod","class_incharge","library","transport","super_admin"]; if((camp==="boys"||camp==="girls")&&mgr.includes(viewer?.role||"")) filterCampus(camp); }catch{}
  return base;
 }
 export const className=(classes:any[],id:string)=>classes.find(c=>c.id===id)?.name||"—";

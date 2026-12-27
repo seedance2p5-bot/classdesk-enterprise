@@ -1,6 +1,6 @@
 "use client"; import { supabase } from "./supabase";
 export async function fetchAll(orgId:string|null, ownerId:string|null, viewer?:{id:string;role:string}|null){
- const base:any={students:[],classes:[],subjects:[],rooms:[],attendance:[],holidays:[],tests:[],marks:[],fees:[],templates:[],announcements:[],suggestions:[],notifications:[],slots:[],assignments:[],profiles:[],audit:[],org:null,plinks:[],diary:[],history:[],books:[],issues:[],routes:[],applicants:[],leaves:[]};
+ const base:any={students:[],classes:[],subjects:[],rooms:[],attendance:[],holidays:[],tests:[],marks:[],fees:[],templates:[],announcements:[],suggestions:[],notifications:[],slots:[],assignments:[],profiles:[],audit:[],org:null,plinks:[],diary:[],history:[],books:[],issues:[],routes:[],applicants:[],leaves:[],requests:[]};
  if(!orgId && !ownerId) return base;
  const filt=(q:any)=>{ if(orgId) return q.eq("organization_id",orgId); return q.eq("owner_id",ownerId); };
  const get=async(t:string,col="*")=>{ const {data}=await filt(supabase.from(t).select(col)); return data||[]; };
@@ -15,7 +15,8 @@ export async function fetchAll(orgId:string|null, ownerId:string|null, viewer?:{
  const plQ=filt(supabase.from("parent_links").select("*")); const {data:plinks}=await plQ;
  const issQ=filt(supabase.from("library_issues").select("*")); const {data:issues}=await issQ;
  const histQ=filt(supabase.from("class_history").select("*").order("from_date",{ascending:false})); const {data:history}=await histQ;
- Object.assign(base,{students,classes,subjects,rooms,holidays,tests,templates,announcements,suggestions,slots,assignments,profiles:profs,books,routes,applicants,leaves,diary,attendance:attendance||[],fees:fees||[],marks:marks||[],notifications:notifications||[],plinks:plinks||[],issues:issues||[],history:history||[]});
+ const reqQ=filt(supabase.from("attendance_requests").select("*").order("created_at",{ascending:false}).limit(100)); const {data:requests}=await reqQ;
+ Object.assign(base,{students,classes,subjects,rooms,holidays,tests,templates,announcements,suggestions,slots,assignments,profiles:profs,books,routes,applicants,leaves,diary,attendance:attendance||[],fees:fees||[],marks:marks||[],notifications:notifications||[],plinks:plinks||[],issues:issues||[],history:history||[],requests:requests||[]});
  const filterCampus=(camp:string)=>{ const clsSet=new Set(base.classes.filter((c:any)=>!c.campus||c.campus===camp).map((c:any)=>c.id)); const stuSet=new Set(base.students.filter((s:any)=>!s.campus||s.campus===camp).map((s:any)=>s.id));
    // only apply when this org actually uses campuses
    if(!base.classes.some((c:any)=>c.campus)) return;
@@ -30,7 +31,7 @@ export async function fetchAll(orgId:string|null, ownerId:string|null, viewer?:{
    base.classes=base.classes.filter((c:any)=>assigned.has(c.id)); base.students=base.students.filter((s:any)=>studSet.has(s.id));
    base.attendance=base.attendance.filter((a:any)=>studSet.has(a.student_id)); base.tests=base.tests.filter((x:any)=>assigned.has(x.class_id));
    base.marks=base.marks.filter((m:any)=>studSet.has(m.student_id)); base.fees=base.fees.filter((f:any)=>studSet.has(f.student_id));
-   base.diary=base.diary.filter((x:any)=>assigned.has(x.class_id)||studSet.has(x.student_id)); base.slots=base.slots.filter((s:any)=>s.teacher_id===viewer.id||assigned.has(s.class_id));
+   base.diary=base.diary.filter((x:any)=>assigned.has(x.class_id)||studSet.has(x.student_id)); base.requests=(base.requests||[]).filter((r:any)=>r.requester_id===viewer.id||assigned.has(r.class_id)); base.slots=base.slots.filter((s:any)=>s.teacher_id===viewer.id||assigned.has(s.class_id));
    base.history=base.history.filter((h:any)=>studSet.has(h.student_id)); base.plinks=base.plinks.filter((x:any)=>studSet.has(x.student_id)); }
  }
  const pref=(viewer as any)?.campus_pref; if(pref==="boys"||pref==="girls") filterCampus(pref);

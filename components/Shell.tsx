@@ -54,6 +54,7 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
   const [moreOpen, setMoreOpen] = useState(false);
   const [viewOpen, setViewOpen] = useState(false); const [tmpOrg, setTmpOrg] = useState(""); const [tmpRole, setTmpRole] = useState("");
   const [avOpen, setAvOpen] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false); const [pw1, setPw1] = useState(""); const [pw2, setPw2] = useState(""); const [pwErr, setPwErr] = useState(""); const [pwBusy, setPwBusy] = useState(false); const [pwDone, setPwDone] = useState(false);
   const palInput = useRef<HTMLInputElement>(null); const coverRef = useRef<HTMLDivElement>(null);
   useEffect(() => { const el = coverRef.current; if (!el) return; const set = () => document.documentElement.style.setProperty("--cover-h", el.offsetHeight + "px"); set(); const ro = new ResizeObserver(set); ro.observe(el); return () => ro.disconnect(); }, []);
   useEffect(() => { const parts = (p || "/").split("/").filter(Boolean); const seg = parts[0] || ""; const T: Record<string, string> = { "": "Dashboard", fees: "Fees", students: parts.length > 1 ? "Student profile" : "Students", classes: parts.length > 1 ? "Class profile" : "Classes", teachers: parts.length > 1 ? "Teacher profile" : "Teachers", attendance: "Attendance", timetable: "Timetable", tests: "Tests", results: "Results", admissions: "Admissions", hr: "HR & staff", library: "Library", transport: "Transport", whatsapp: "WhatsApp", announcements: "Notices", reports: "Reports", audit: "Audit log", settings: "Settings", permissions: "Permissions", admin: "Organisations", dgm: "DGM home", exam: "Exam control", login: "Sign in" }; document.title = `${T[seg] || "ClassDesk"} · ClassDesk`; }, [p]);
@@ -159,6 +160,7 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
                 </div>
                 <Link href={myProfileHref as string} className="panel-item" onClick={() => setAvOpen(false)}><UserRound size={16} /> My profile</Link>
                 <Link href="/settings" className="panel-item" onClick={() => setAvOpen(false)}><Settings size={16} /> Settings</Link>
+                <button className="panel-item" onClick={() => { setAvOpen(false); setPwOpen(true); setPwErr(""); setPwDone(false); setPw1(""); setPw2(""); }}><KeyRound size={16} /> Change password</button>
                 <button className="panel-item" onClick={async () => { await supabase.auth.signOut(); r.push("/login"); }}><LogOut size={16} /> Log out</button>
               </div>
             </> : null}
@@ -207,6 +209,14 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
           <div className="small muted" style={{ padding: "10px 16px", borderTop: "1px solid var(--line)" }}>↑↓ keys to move · Enter to open · Every result opens the full record page.</div>
         </div>
       </div> : null}
+    <Modal open={pwOpen} onClose={() => setPwOpen(false)} title="Change password" sub="Use at least 8 characters. You stay signed in on this device." icon={KeyRound} locked={pwBusy}
+        footer={pwDone ? <><span style={{ flex: 1 }} /><button className="btn gold" onClick={() => setPwOpen(false)}>Done</button></> : <><button className="btn ghost" onClick={() => setPwOpen(false)} disabled={pwBusy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" disabled={pwBusy} onClick={async () => { setPwErr(""); if (pw1.length < 8) { setPwErr("Password must be at least 8 characters."); return; } if (pw1 !== pw2) { setPwErr("Both passwords must match."); return; } setPwBusy(true); const { error } = await supabase.auth.updateUser({ password: pw1 }); setPwBusy(false); if (error) { setPwErr(error.message); return; } setPw1(""); setPw2(""); setPwDone(true); }}><KeyRound size={16} />{pwBusy ? "Saving…" : "Save new password"}</button></>}>
+        {pwDone ? <p className="small"><b>Password changed.</b> Use the new password next time you log in — with your email <b>or</b> mobile number.</p> : <>
+          {pwErr ? <div className="msgbar err" style={{ marginBottom: 10 }}><span>{pwErr}</span></div> : null}
+          <Field label="New password"><input className="inp" type="password" autoComplete="new-password" value={pw1} onChange={(e) => setPw1(e.target.value)} placeholder="At least 8 characters" /></Field>
+          <Field label="Repeat new password"><input className="inp" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} placeholder="Type it again" /></Field>
+        </>}
+      </Modal>
     <Modal open={viewOpen} onClose={() => setViewOpen(false)} title="Change preview" sub="Private to Super Admin only — invisible to the organisation and never written to the audit log." icon={Eye}
         footer={<><button className="btn ghost" onClick={() => setViewOpen(false)}>Cancel</button><button className="btn gold" onClick={() => { setEffectiveOrgId(tmpOrg || null); setViewRole(tmpRole || null); setViewOpen(false); }}><Eye size={15} /> Apply view</button></>}>
         <Field label="Organisation" icon={ShieldCheck}>

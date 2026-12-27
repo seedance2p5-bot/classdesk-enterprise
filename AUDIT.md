@@ -43,3 +43,17 @@ login (teacher) → Attendance one-tap save → Tests marks → Results card pri
 - Hierarchy accounts: Principal (all + audit-below), Accounts/HR/Admissions departments with domain sidebar + permission rows (accountant fees/reports; HR payroll/audit/reports; reception admissions; library/transport own desks), HODs per stream. Sidebar links filtered per role domain for dept accounts.
 - Populated: attendance 6,864, tests 48, marks 528, fees 1,056, diary 24, parent links 24.
 - Real-row survival at scale (demo_proof_log): inserted real student+fee (is_demo=false) in college, ran full demo-delete, **real_survived=true, demo_remaining=0**, then savepoint rollback restored 528 students (264+264 verified). Super Admin page now has Inject/Remove Demo Data anytime for the switched org; Settings card works in trial and paid orgs.
+
+## Flexibility audit cycle 1 (Steps 1-4: migration 0007, lib/flex, students, attendance/profile)
+- TOLD vs DONE: gender field ✓ (DB check male/female/'', add-form select, profile editor, CSV import male/female/m/f + export); campus OPTIONAL ✓ ('' default; school/solo/merged unaffected); logical filters ✓ (canAddGender blocks ONLY opposite gender into boys/girls class; unset fits flagged '?'; roster via studentFitsClass); mixed default ✓.
+- SQL VERIFIED: college boys mode 12 classes/264 students all male, girls 12/264 all female, misfit counts 0; school mixed campus='' 3 classes/12 students (merged/single works). Build passes.
+- SECURITY (ECC): gender is NOT an RLS lock (tenant isolation unchanged); campus_pref/my_campus is a switchable VIEW filter (pref 'all' default sees everything; '' campus visible in every view = merged works). BLOCK rule at add/promote is app logic with clear message + escape (change class to Mixed in Settings - added cycle 2).
+- DESIGN (impeccable/frontend-design): consistent ♂/♀/? badges, classSuffix labels everywhere students/attendance pickers; no new colours/gradients; mobile chips wrap in existing .row.
+- ISSUES -> Cycle 2: (1) Settings class-create lacked gender_mode/campus fields; (2) timetable/tests/results/diary pickers lacked suffix; (3) generic demo seed (lib/demo.ts) had no gender. data.ts campus filter still includes uncampused students in a campus view (flexible by design; gender roster logic compensates) - accepted, noted.
+
+## Flexibility audit cycle 2 (Steps 5-8: Settings fields, suffix everywhere, demo seed, SQL proof)
+- DONE: Settings Add-class now has optional Class type (Mixed/Boys/Girls) + Campus (none=single/merged, Boys, Girls) selects with plain-English hint; classSuffix applied in timetable/tests/results/diary pickers (9 usages); generic demo seed creates gender_mode=mixed, campus='', alternating male/female students.
+- SQL PROOF (demo_proof_log, savepoint rollback, temp_left=0): mixed class held male+female=2; campus='' visible under a boys filter (merged/single)=2; separate-college misfits=0. Separate ✓ Mixed ✓ Merged ✓ — same schema/code.
+- TEACHERS: timetable teacher picker lists ALL teachers for ANY class/campus; clash check is period-based only (no campus lock) — flexible assignments verified in code (`teachers.map`, clash by period).
+- BUILD passes 23 routes. SECURITY re-check: no new RLS surface; gender_mode/campus edits go through existing org RLS + can_write (DGM blocked). DESIGN re-check (impeccable/taste): labels consistent, hints short, no slop patterns added.
+- Remaining accepted note: data.ts campus view keeps campus='' students in both views on purpose (merged/single campus must never disappear).

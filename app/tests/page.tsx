@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { fetchAll, className } from "@/lib/data"; import { supabase } from "@/lib/supabase"; import { waLink, fillTemplate } from "@/lib/whatsapp";
+import { classSuffix } from "@/lib/flex";
 const TYPES=["weekly","monthly","quiz","assignment","term","final"];
 export default function Tests(){
  const {profile,org,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [f,setF]=useState<any>({title:"",test_type:"weekly",class_id:"",subject_id:"",test_date:"",max_marks:100,pass_marks:40}); const [msg,setMsg]=useState(""); const [selTest,setSelTest]=useState(""); const [marks,setMarks]=useState<Record<string,string>>({});
@@ -20,7 +21,7 @@ export default function Tests(){
   <form className="card" onSubmit={create}><b>New test</b><div className="grid g3">
    <div><label>Title</label><input className="inp" required value={f.title} onChange={e=>setF({...f,title:e.target.value})} placeholder="Weekly Test 2 — Maths"/></div>
    <div><label>Type</label><select className="inp" value={f.test_type} onChange={e=>setF({...f,test_type:e.target.value})}>{TYPES.map(x=><option key={x}>{x}</option>)}</select></div>
-   <div><label>Class</label><select className="inp" value={f.class_id} onChange={e=>setF({...f,class_id:e.target.value})}>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}</option>)}</select></div>
+   <div><label>Class</label><select className="inp" value={f.class_id} onChange={e=>setF({...f,class_id:e.target.value})}>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}{classSuffix(c)}</option>)}</select></div>
    <div><label>Subject</label><select className="inp" value={f.subject_id} onChange={e=>setF({...f,subject_id:e.target.value})}><option value="">Any</option>{d.subjects.map((s:any)=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
    <div><label>Date</label><input className="inp" type="date" value={f.test_date} onChange={e=>setF({...f,test_date:e.target.value})}/></div>
    <div><label>Max / Pass marks</label><div className="row"><input className="inp" type="number" value={f.max_marks} onChange={e=>setF({...f,max_marks:e.target.value})}/><input className="inp" type="number" value={f.pass_marks} onChange={e=>setF({...f,pass_marks:e.target.value})}/></div></div></div>

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react"; import Link from "next/link"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp } from "@/lib/store"; import { fetchAll, className, fmtRs } from "@/lib/data"; import { percent, holidayDates } from "@/lib/attendance"; import { waLink, fillTemplate } from "@/lib/whatsapp"; import { supabase } from "@/lib/supabase";
+import { classSuffix } from "@/lib/flex";
 export default function Results(){
  const {profile,org,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [cls,setCls]=useState(""); const [type,setType]=useState(""); const [subject,setSubject]=useState(""); const [studentId,setStudentId]=useState(""); const [allAtt,setAllAtt]=useState<any[]>([]);
  useEffect(()=>{ if(profile) fetchAll(scopeOrg(),ownerId(),profile).then(x=>{setD(x); if(x.classes[0]) setCls(x.classes[0].id);}); supabase.from("attendance").select("*").then(({data})=>setAllAtt(data||[])); },[profile]);
@@ -12,7 +13,7 @@ export default function Results(){
  const attPct=sel?percent(allAtt.filter((a:any)=>a.student_id===sel.id),holidayDates(d.holidays,sel.class_id)):0;
  const wa=sel?waLink(sel.parent_whatsapp,fillTemplate("Assalam-o-Alaikum, {parent}. Result of {student}: {marks} in {tests} tests at {org}. Attendance {pct}%. — {org}",{parent:sel.parent_name||"",student:sel.full_name,marks:rows.length?`${total}/${maxTot}`:"—",tests:String(rows.length),org:org?.name||"",pct:String(attPct)})):"";
  return <Gate><Shell title="Result cards & attendance cards" sub="Single, combined, by type/subject/term. Print or WhatsApp text + card image (Print → Save as PDF/image).">
-  <div className="row noprint"><select className="inp" style={{maxWidth:180}} value={cls} onChange={e=>setCls(e.target.value)}><option value="">All classes</option>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}</option>)}</select>
+  <div className="row noprint"><select className="inp" style={{maxWidth:180}} value={cls} onChange={e=>setCls(e.target.value)}><option value="">All classes</option>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}{classSuffix(c)}</option>)}</select>
   <select className="inp" style={{maxWidth:160}} value={type} onChange={e=>setType(e.target.value)}><option value="">All types</option>{["weekly","monthly","quiz","assignment","term","final"].map(x=><option key={x}>{x}</option>)}</select>
   <select className="inp" style={{maxWidth:180}} value={subject} onChange={e=>setSubject(e.target.value)}><option value="">All subjects</option>{d.subjects.map((s:any)=><option key={s.id} value={s.id}>{s.name}</option>)}</select>
   <select className="inp" style={{maxWidth:220}} value={sel?.id||""} onChange={e=>setStudentId(e.target.value)}>{students.map((s:any)=><option key={s.id} value={s.id}>{s.full_name}</option>)}</select>

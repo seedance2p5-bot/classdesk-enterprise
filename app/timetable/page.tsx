@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { fetchAll, className } from "@/lib/data"; import { supabase } from "@/lib/supabase";
+import { classSuffix } from "@/lib/flex";
 const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 export default function Timetable(){
  const {profile,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [f,setF]=useState<any>({class_id:"",subject_id:"",teacher_id:"",room_id:"",day_of_week:1,period:1,start_time:"08:00",end_time:"08:45"}); const [msg,setMsg]=useState("");
@@ -20,7 +21,7 @@ export default function Timetable(){
   {msg?<div className="card" style={{marginBottom:12}}>{msg}</div>:null}
   <h2 style={{marginTop:0}}>Today ({DAYS[dowToday-1]})</h2><div className="card">{todaySlots.length?todaySlots.map((s:any)=><div key={s.id} className="between" style={{padding:"6px 0",borderBottom:"1px solid var(--line)"}}><span><b>Period {s.period}</b> · {className(d.classes,s.class_id)} · {d.subjects.find((x:any)=>x.id===s.subject_id)?.name||""} · {d.profiles.find((p:any)=>p.id===s.teacher_id)?.full_name||"—"} · {d.rooms.find((r:any)=>r.id===s.room_id)?.name||""}</span><span className="muted small">{s.start_time}-{s.end_time}</span></div>):<p className="muted">No lectures today.</p>}</div>
   <form className="card" onSubmit={add} style={{marginTop:16}}><b>Add lecture</b><div className="grid g3">
-   <div><label>Class</label><select className="inp" required value={f.class_id} onChange={e=>setF({...f,class_id:e.target.value})}><option value="">Choose…</option>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}{c.batch?` · ${c.batch}${c.start_date?` (starts ${String(c.start_date).slice(0,10)})`:``}`:``}</option>)}</select></div>
+   <div><label>Class</label><select className="inp" required value={f.class_id} onChange={e=>setF({...f,class_id:e.target.value})}><option value="">Choose…</option>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}{classSuffix(c)}</option>)}</select></div>
    <div><label>Subject</label><select className="inp" value={f.subject_id} onChange={e=>setF({...f,subject_id:e.target.value})}><option value="">Any</option>{d.subjects.map((s:any)=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
    <div><label>Teacher</label><select className="inp" value={f.teacher_id} onChange={e=>setF({...f,teacher_id:e.target.value})}><option value="">Any</option>{teachers.map((t:any)=><option key={t.id} value={t.id}>{t.full_name}</option>)}</select></div>
    <div><label>Room</label><select className="inp" value={f.room_id} onChange={e=>setF({...f,room_id:e.target.value})}><option value="">Any</option>{d.rooms.map((r:any)=><option key={r.id} value={r.id}>{r.name}</option>)}</select></div>

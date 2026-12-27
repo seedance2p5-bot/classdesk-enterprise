@@ -43,3 +43,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## PERMANENT AUDIT RULE (Abdullah, Phase 4)
+After every 3-4 steps: AUDIT — told vs actually done, issues found, fixes. Apply ECC + ALL repo skills (ui-ux-pro-max, impeccable, anthropics frontend-design, taste-skill) from design, security, and every point of view. Tests alongside continuously. Report audit results each cycle in AUDIT.md + milestone report. FLEXIBILITY RULE: never hard-lock structure — gender/campus/section are OPTIONAL logical fields; boys class, girls class, mixed class, single campus, separate campuses, merged campuses must all work with the same code/data model.

@@ -16,10 +16,10 @@ export async function addDemoData(orgId:string|null,ownerId:string|null){
  const subjIds:Record<string,string>={}; for(const s of exSubj||[]) subjIds[s.name]=s.id;
  for(const n of ["Mathematics","English","Urdu","Science"]){ if(!subjIds[n]){ const {data}=await supabase.from("subjects").insert({...scope,name:n}).select().single(); if(data) subjIds[n]=data.id; } }
  const newClasses:any[]=[];
- for(const cn of ["SAMPLE Demo Class 9A","SAMPLE Demo Class 10A"]){ const {data,error}=await supabase.from("classes").insert({...scope,name:cn,section:"A",room:"Demo Room"}).select().single(); if(error) return {ok:false,msg:error.message}; newClasses.push(data); }
+ for(const cn of ["SAMPLE Demo Class 9A","SAMPLE Demo Class 10A"]){ const {data,error}=await supabase.from("classes").insert({...scope,name:cn,section:"A",room:"Demo Room",gender_mode:"mixed",campus:""}).select().single(); if(error) return {ok:false,msg:error.message}; newClasses.push(data); }
  const students:any[]=[];
  for(let ci=0;ci<2;ci++) for(let i=0;i<15;i++){ const idx=ci*15+i; const name=`SAMPLE ${pick(FIRST,idx)} ${pick(LAST,idx)}`;
-  const {data,error}=await supabase.from("students").insert({...scope,full_name:name,class_id:newClasses[ci].id,roll_no:String(i+1),parent_name:"Parent "+pick(FIRST,idx),parent_whatsapp:"03"+String(100000000+idx*137).slice(0,9),monthly_fee:3000,is_sample:true,is_demo:true}).select().single();
+  const {data,error}=await supabase.from("students").insert({...scope,full_name:name,class_id:newClasses[ci].id,roll_no:String(i+1),parent_name:"Parent "+pick(FIRST,idx),parent_whatsapp:"03"+String(100000000+idx*137).slice(0,9),monthly_fee:3000,gender:i%2?"female":"male",campus:"",is_sample:true,is_demo:true}).select().single();
   if(error) return {ok:false,msg:error.message}; students.push(data);
   await supabase.from("class_history").insert({...scope,student_id:data.id,class_name:newClasses[ci].name,from_date:new Date().toISOString().slice(0,10)}); }
  const today=new Date().toISOString().slice(0,10);

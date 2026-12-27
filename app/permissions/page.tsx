@@ -27,7 +27,9 @@ export default function PermissionsPage() {
   const [loaded, setLoaded] = useState(false);
   const [orgSel, setOrgSel] = useState<string>(isSuper ? "__global__" : (myOrg || "__global__"));
   const [tab, setTab] = useState<"role" | "department" | "user">("role");
-  const [subject, setSubject] = useState<string>("teacher");
+  const [subject, setSubject] = useState<string>("principal");
+  const [subjectQ, setSubjectQ] = useState("");
+  const [grantedOnly, setGrantedOnly] = useState(false);
   const [q, setQ] = useState("");
   const [scopeSel, setScopeSel] = useState("org");
   const [expirySel, setExpirySel] = useState("never");
@@ -69,6 +71,8 @@ export default function PermissionsPage() {
     return DEPARTMENTS.map((n) => ({ id: n, label: n }));
   }, [depts, orgKey]);
   const userSubjects = useMemo(() => profiles.filter((p: any) => !effectiveOrgForUsers || p.organization_id === effectiveOrgForUsers), [profiles, effectiveOrgForUsers]);
+  const userOpts = userSubjects.filter((u: any) => !subjectQ.trim() || (u.full_name + " " + (u.email || "")).toLowerCase().includes(subjectQ.trim().toLowerCase()));
+  const deptOpts = deptSubjects.filter((d) => !subjectQ.trim() || d.label.toLowerCase().includes(subjectQ.trim().toLowerCase()));
   const subjectValid = tab === "role" ? roleSubjects.includes(subject) : tab === "department" ? deptSubjects.some((d) => d.id === subject) : userSubjects.some((u: any) => u.id === subject);
   useEffect(() => {
     if (tab === "user" && !userSubjects.some((u: any) => u.id === subject) && userSubjects[0]) setSubject(userSubjects[0].id);
@@ -194,7 +198,7 @@ export default function PermissionsPage() {
   ].map(([m, a]) => ({ m, a, ok: resolveCan(allGrants, { userId: effUser.id, role: effUser.role, deptId: effUser.department_id, orgId: effUser.organization_id }, m, a, "org") })) : [];
 
   if (!profile) return <Gate><Shell title="Permissions"><div className="skel" style={{ height: 200 }} /></Shell></Gate>;
-  const visibleModules = MODULES.filter((m) => !q.trim() || (m.label + " " + m.id).toLowerCase().includes(q.trim().toLowerCase()));
+  const visibleModules = MODULES.filter((m) => !q.trim() || (m.label + " " + m.id).toLowerCase().includes(q.trim().toLowerCase())).filter((m) => !grantedOnly || m.actions.some((a) => cells[cellKey(m.id, a)]?.state === "grant"));
 
   return <Gate><Shell title="Permissions — fully variable" sub="Super Admin holds ALL permissions and assigns to roles, departments and users. Delegates (e.g. Principal) can only grant what they hold and what Super Admin marked grantable — enforced in the UI and in Supabase RLS.">
     <PageHeader icon={KeyRound} title="Permission matrix" sub={isSuper ? "Platform control: pick Global templates or any organisation, then a role, department or user. Every save asks for confirmation and is audited (who → whom, old → new)." : "You see this matrix limited to YOUR grantable set. Cells outside it are locked — the database rejects those writes too."}
@@ -221,8 +225,8 @@ export default function PermissionsPage() {
         <Field label="Subject" icon={tab === "user" ? Users : Building2} hint={tab === "user" ? "Per-user override: click cycles off → grant → DENY → off. Deny at user level beats role grants." : undefined}>
           <select className="inp" value={subject} onChange={(e) => setSubject(e.target.value)}>
             {tab === "role" ? roleSubjects.map((r) => <option key={r} value={r}>{ROLES[r]?.label || r}</option>) : null}
-            {tab === "department" ? deptSubjects.map((d) => <option key={d.id} value={d.id}>{d.label}</option>) : null}
-            {tab === "user" ? userSubjects.map((u: any) => <option key={u.id} value={u.id}>{u.full_name} — {ROLES[u.role]?.label || u.role}</option>) : null}
+            {tab === "department" ? deptOpts.map((d) => <option key={d.id} value={d.id}>{d.label}</option>) : null}
+            {tab === "user" ? userOpts.map((u: any) => <option key={u.id} value={u.id}>{u.full_name} — {ROLES[u.role]?.label || u.role}</option>) : null}
           </select>
         </Field>
       </div>
@@ -230,11 +234,17 @@ export default function PermissionsPage() {
       {subjectValid === false ? <p className="small muted">Pick a subject above.</p> : null}
     </div>
 
+    <div className="scope-banner" role="status">
+      {orgSel === "__global__" ? <><span className="badge gold">GLOBAL TEMPLATES</span><span>Default permission templates applied to <b>every organisation</b> unless an org overrides them below. Editing here changes the baseline for all orgs.</span></> : <><span className="badge ok">ORG OVERRIDE</span><span>Organisation scope: <b>{orgs.find((o) => o.id === orgKey)?.name || "Organisation"}</b> — these rows override the global template for this org only.</span></>}
+    </div>
+
     <div className="card lift" style={{ marginTop: 16 }}>
       <div className="between" style={{ flexWrap: "wrap", gap: 10 }}>
         <span className="card-title" style={{ margin: 0 }}><ScrollText size={19} /> {subjectLabel()} <span className="badge">{orgSel === "__global__" ? "GLOBAL template" : orgs.find((o) => o.id === orgKey)?.name || "org"}</span></span>
         <span className="row" style={{ flexWrap: "wrap", gap: 8 }}>
-          <span className="row" style={{ gap: 4 }}><Search size={15} style={{ color: "var(--muted)" }} /><input className="inp" style={{ width: 160, padding: "7px 10px" }} placeholder="Search modules…" value={q} onChange={(e) => setQ(e.target.value)} /></span>
+          <span className="row" style={{ gap: 4 }}><Search size={15} style={{ color: "var(--muted)" }} /><input className="inp" style={{ width: 150, padding: "7px 10px" }} placeholder="Search modules…" value={q} onChange={(e) => setQ(e.target.value)} /></span>
+          {tab !== "role" ? <span className="row" style={{ gap: 4 }}><Search size={15} style={{ color: "var(--muted)" }} /><input className="inp" style={{ width: 150, padding: "7px 10px" }} placeholder={tab === "user" ? "Search people…" : "Search departments…"} value={subjectQ} onChange={(e) => setSubjectQ(e.target.value)} /></span> : null}
+          <button type="button" className={grantedOnly ? "btn small" : "btn small ghost"} onClick={() => setGrantedOnly(!grantedOnly)} title="Show only modules with at least one grant for this subject"><Check size={14} /> Granted only</button>
           <select className="inp" style={{ width: 150, padding: "7px 10px" }} value={scopeSel} onChange={(e) => setScopeSel(e.target.value)} title="Scope applied to grants turned ON">{SCOPES.map((s) => <option key={s.v} value={s.v} disabled={s.v === "all" && !isSuper}>{s.label}</option>)}</select>
           <select className="inp" style={{ width: 150, padding: "7px 10px" }} value={expirySel} onChange={(e) => setExpirySel(e.target.value)} title="Expiry applied to grants turned ON">
             <option value="never">No expiry</option><option value="30">Expires in 30d</option><option value="90">Expires in 90d</option><option value="365">Expires in 365d</option>
@@ -247,8 +257,8 @@ export default function PermissionsPage() {
         <button className="btn small danger" onClick={() => bulk("clear")} disabled={!canEdit}><Ban size={14} /> Bulk: clear all</button>
         <span className="small muted">{canEdit ? "Click a cell to toggle. 🔒 = outside your grantable set (DB would reject)." : "Read-only for your role."} {tab === "user" ? "User cells cycle grant → DENY." : ""}</span>
       </div>
-      <div style={{ overflowX: "auto", marginTop: 12 }}>
-        <table className="responsive"><thead><tr><th>Module</th>{["view", "create", "edit", "delete", "export", "print", "approve", "collect", "discount", "refund"].map((a) => <th key={a} style={{ textTransform: "capitalize" }}>{a}</th>)}{isSuper ? <th>Principal can grant?</th> : null}</tr></thead>
+      <div className="perm-scroll" style={{ marginTop: 12 }}>
+        <table className="responsive perm-table"><thead><tr><th>Module</th>{["view", "create", "edit", "delete", "export", "print", "approve", "collect", "discount", "refund"].map((a) => <th key={a} style={{ textTransform: "capitalize" }}>{a}</th>)}{isSuper ? <th>Principal can grant?</th> : null}</tr></thead>
         <tbody>{visibleModules.map((mod) => (
           <tr key={mod.id}><td data-label="Module"><b>{mod.label}</b> <span className="muted small">({mod.id})</span></td>
             {["view", "create", "edit", "delete", "export", "print", "approve", "collect", "discount", "refund"].map((a) => {
@@ -258,7 +268,7 @@ export default function PermissionsPage() {
               const st = inCat ? (cell?.state || "off") : "off";
               return <td key={a} data-label={a}>{inCat ? (
                 <button type="button" disabled={locked} onClick={() => cycleCell(mod.id, a)} title={locked ? "Outside your grantable set" : `${mod.id}/${a} — click to toggle${tab === "user" ? " (grant → deny)" : ""}`}
-                  style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 36, borderRadius: 10, border: "1.5px solid var(--line)", cursor: locked ? "not-allowed" : "pointer", opacity: locked ? 0.45 : 1, background: st === "grant" ? "var(--teal-700)" : st === "deny" ? "#b42318" : "#fff", color: st === "off" ? "var(--muted)" : "#fff" }}>
+                  style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 38, height: 30, borderRadius: 8, border: "1.5px solid var(--line)", cursor: locked ? "not-allowed" : "pointer", opacity: locked ? 0.45 : 1, background: st === "grant" ? "var(--teal-700)" : st === "deny" ? "#b42318" : "#fff", color: st === "off" ? "var(--muted)" : "#fff" }}>
                   {locked ? <Lock size={15} /> : st === "grant" ? <Check size={17} /> : st === "deny" ? <Ban size={15} /> : <Minus size={15} />}
                 </button>) : <span className="muted">·</span>}{inCat && cell?.state === "grant" && cell.scope !== "org" ? <span className="badge num" style={{ marginLeft: 4 }}>{cell.scope}</span> : null}</td>;
             })}

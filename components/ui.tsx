@@ -120,7 +120,7 @@ export function PageHeader({ icon: Icon, title, sub, stats, actions }: {
     <div className="ph-top">
       <span className="ph-icon"><Icon size={24} /></span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h1 className="ph-title">{title}</h1>
+        <div className="ph-title">{title}</div>
         {sub ? <p className="ph-sub">{sub}</p> : null}
       </div>
       {actions ? <div className="ph-actions">{actions}</div> : null}

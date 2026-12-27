@@ -56,3 +56,12 @@ Fully variable permissions — Super Admin (Abdullah) holds ALL and assigns to e
 - Students opens Classes first (cards with strength + today's attendance); All-students secondary.
 - Attendance rebuilt: own-classes for teachers, mark-all-present, absent/leave reason popup, live counts, month register grid, holidays, WhatsApp absent-parents.
 - Migration 0009: attendance.reason; reception WhatsApp grants.
+
+## v3.9.0 — 2026-12-27
+- Super Admin: slim viewing bar with Change popup + Exit preview; full platform nav; Ctrl+K searches across all organisations; "Organisations" naming.
+- One heading per page; single Add button (duplicate FABs removed).
+- Money done right: rounded Rs everywhere, one definition/label per number, expected/pending reconciled, page tab titles; seed dates audited clean.
+- Permissions matrix: scope banner, search/filters, compact sticky rows, sensible defaults.
+- Students & Fees lists: search + filters + load-more with counts, Roll no + ID on rows/cards, fees grouped by month.
+- Demo data hygiene: duplicate student names removed (rename-only, counts intact), gender aligned to campus.
+- Avatar dropdown menu (profile/settings/logout) on mobile + PC.

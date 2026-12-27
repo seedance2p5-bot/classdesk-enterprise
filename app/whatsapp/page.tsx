@@ -85,7 +85,7 @@ export default function WhatsApp() {
     <div className="sec-head"><span className="sec-ico"><CheckCheck size={19} /></span><h2 style={{ margin: 0 }}>WhatsApp log — Sent badge</h2></div>
     <div className="card" style={{ padding: 6 }}><WalLog students={d.students} /></div>
 
-    {canWrite ? <FAB onClick={openAdd} label="Template" icon={SquarePlus} /> : null}
+    {null}
 
     <Modal open={open} onClose={() => setOpen(false)} title="Your own template" sub="Saved for your whole organisation — tap it anytime from the picker above." icon={SquarePlus} locked={busy}
       footer={<><button className="btn ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={saveCustom} disabled={busy}><SquarePlus size={17} />{busy ? "Saving…" : "Save template"}</button></>}>

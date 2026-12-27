@@ -100,7 +100,7 @@ export default function Library() {
           {canWrite ? <button className="btn small" onClick={() => ret(i.id)}><CheckCheck size={14} /> Return</button> : null}
         </div>); })}</div>}
 
-    {canWrite ? <FAB onClick={openBook} label="Add book" icon={SquarePlus} /> : null}
+    {null}
 
     <Modal open={bookOpen} onClose={() => setBookOpen(false)} title="Add book" sub="Copies available update automatically as books go out and come back." icon={SquarePlus} locked={busy}
       footer={<><button className="btn ghost" onClick={() => setBookOpen(false)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={addBook} disabled={busy}><SquarePlus size={17} />{busy ? "Adding…" : "Add book"}</button></>}>

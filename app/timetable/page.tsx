@@ -56,7 +56,6 @@ export default function Timetable(){
    <button type="submit" style={{display:"none"}} aria-hidden="true" tabIndex={-1}/></form>
   </Modal>
   <Confirm open={!!delFor} onClose={()=>setDelFor(null)} busy={busy} title="Remove this lecture?" confirmLabel="Yes, remove" body="The slot is deleted from the timetable. The class and teacher records are untouched." onConfirm={()=>del(delFor.id)} />
-  <FAB onClick={()=>setOpen(true)} label="Add lecture" icon={SquarePlus} />
   <div className="sec-head"><span className="sec-ico gold"><CalendarRange size={19}/></span><h2>Week grid — tap class/teacher names to open</h2></div>
   <div className="card" style={{overflowX:"auto",padding:6}}><table className="tt-grid"><thead><tr><th>Day</th>{[1,2,3,4,5,6].map(p=><th key={p}>P{p}</th>)}</tr></thead><tbody>{DAYS.slice(0,6).map((day,di)=><tr key={day}><td><b>{day}</b>{di+1===dowToday?<span className="badge gold" style={{marginLeft:6}}>today</span>:null}</td>{[1,2,3,4,5,6].map(p=>{const s=d.slots.find((x:any)=>x.day_of_week===di+1&&x.period===p); return <td key={p} className="small" style={{minWidth:150}}>{s?<><Block s={s} mini/> <button className="btn small danger noprint" style={{marginTop:4}} onClick={()=>setDelFor(s)}>Remove</button></>:<span className="muted">—</span>}</td>;})}</tr>)}</tbody></table></div>
  </Shell></Gate>;

@@ -17,7 +17,8 @@ export default function Students() {
   const { profile, scopeOrg, ownerId, canWrite, can } = useApp(); const feesView = can("fees", "view");
   const toast = useToast();
   const [d, setD] = useState<any>(null);
-  const [q, setQ] = useState(""); const [cls, setCls] = useState(""); const [gf, setGf] = useState("");
+  const [q, setQ] = useState(""); const [cls, setCls] = useState(""); const [gf, setGf] = useState(""); const [campF, setCampF] = useState(""); const [stF, setStF] = useState(""); const [vis, setVis] = useState(24);
+  useEffect(() => { setVis(24); }, [q, cls, gf, campF, stF]);
   const [view, setView] = useState<"list" | "cards" | "board">(() => { try { return (localStorage.getItem("cd_students_view") as any) || "cards"; } catch { return "cards"; } });
   const [sort, setSort] = useState("name");
   const [mainTab, setMainTab] = useState<string>(() => { try { return localStorage.getItem("cd_students_main") || "classes"; } catch { return "classes"; } });
@@ -75,8 +76,9 @@ export default function Students() {
   }
 
   if (!d) return <Gate><Shell title="Students"><SkeletonHero /><SkeletonCards count={6} /></Shell></Gate>;
-  const list0 = d.students.filter((s: any) => (!q || s.full_name.toLowerCase().includes(q.toLowerCase())) && (!cls || s.class_id === cls) && (!gf || s.gender === gf));
+  const list0 = d.students.filter((s: any) => (!q || s.full_name.toLowerCase().includes(q.toLowerCase()) || String(s.roll_no || "").toLowerCase().includes(q.toLowerCase()) || s.id.toLowerCase().startsWith(q.toLowerCase())) && (!cls || s.class_id === cls) && (!gf || s.gender === gf) && (!campF || (s.campus || "") === campF) && (!stF || (stF === "active" ? s.is_active !== false : s.is_active === false)));
   const list = [...list0].sort((a: any, b: any) => sort === "fee-desc" ? Number(b.monthly_fee || 0) - Number(a.monthly_fee || 0) : sort === "newest" ? String(b.created_at || "") < String(a.created_at || "") ? -1 : 1 : a.full_name.localeCompare(b.full_name));
+  const shown = list.slice(0, vis);
   const picked = list.filter((s: any) => pickedIds.has(s.id));
   const togglePick = (sid: string) => setPickedIds((prev) => { const n = new Set(prev); if (n.has(sid)) n.delete(sid); else n.add(sid); return n; });
   const selAddCls = d.classes.find((c: any) => c.id === f.class_id);
@@ -182,11 +184,13 @@ export default function Students() {
 
     <Toolbar>
       <div className="row" style={{ flexWrap: "wrap" }}>
-        <span className="search-wrap"><Search size={16} /><input className="inp" placeholder="Search name…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search students" /></span>
+        <span className="search-wrap"><Search size={16} /><input className="inp" placeholder="Search name, roll no or ID…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search students" /></span>
         <select className="inp" style={{ maxWidth: 220 }} value={cls} onChange={(e) => setCls(e.target.value)} aria-label="Filter by class">
           <option value="">All classes</option>{d.classes.map((c: any) => <option key={c.id} value={c.id}>{c.name} {c.section}{classSuffix(c)}</option>)}
         </select>
-        <ChipSelect value={gf} onChange={setGf} ariaLabel="Gender filter" options={[{ value: "", label: "All" }, { value: "male", label: "♂ Male" }, { value: "female", label: "♀ Female" }]} />
+        <ChipSelect value={gf} onChange={setGf} ariaLabel="Gender filter" options={[{ value: "", label: "All genders" }, { value: "male", label: "♂ Male" }, { value: "female", label: "♀ Female" }]} />
+        <ChipSelect value={campF} onChange={setCampF} ariaLabel="Campus filter" options={[{ value: "", label: "All campuses" }, { value: "boys", label: "Boys" }, { value: "girls", label: "Girls" }]} />
+        <ChipSelect value={stF} onChange={setStF} ariaLabel="Status filter" options={[{ value: "", label: "All statuses" }, { value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]} />
         <span style={{ flex: 1 }} />
         <button className="btn ghost small" onClick={() => downloadCSV("students.csv", list.map((s: any) => ({ name: s.full_name, class: className(d.classes, s.class_id), parent_whatsapp: s.parent_whatsapp, fee: s.monthly_fee, gender: s.gender || "", active: s.is_active })))}><Download size={15} /> Export</button>
         {canWrite ? <button className="btn ghost small" onClick={() => setImpOpen(true)}><Upload size={15} /> Import</button> : null}
@@ -194,26 +198,26 @@ export default function Students() {
       <div className="row" style={{ marginTop: 8, flexWrap: "wrap" }} role="tablist" aria-label="Student view">
         {([["cards", LayoutGrid, "Cards"], ["list", ListIcon, "List"], ["board", Columns3, "Board by class"]] as const).map(([v, I, l]) =>
           <button key={v} role="tab" aria-selected={view === v} className={view === v ? "pill on" : "pill"} onClick={() => { setView(v); try { localStorage.setItem("cd_students_view", v); } catch {} }}><I size={14} /> {l}</button>)}
-        <span className="small muted">{list.length} student(s) shown</span>
+        <span className="small muted">Showing {shown.length} of {list.length} student(s){list.length !== d.students.length ? ` · ${d.students.length} total` : ""}</span>
         <span style={{ flex: 1 }} />
         <select className="inp" style={{ width: 170 }} value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort students">
           <option value="name">Sort: Name A–Z</option><option value="fee-desc">Sort: Fee high → low</option><option value="newest">Sort: Newest first</option>
         </select>
-        {(q || cls || gf) ? <button className="btn ghost small" onClick={() => { setQ(""); setCls(""); setGf(""); }}>Clear filters</button> : null}
+        {(q || cls || gf || campF || stF) ? <button className="btn ghost small" onClick={() => { setQ(""); setCls(""); setGf(""); setCampF(""); setStF(""); }}>Clear filters</button> : null}
         {canWrite ? <button className={selMode ? "btn small gold" : "btn ghost small"} onClick={() => { setSelMode(!selMode); if (selMode) setPickedIds(new Set()); }}><Check size={14} /> {selMode ? "Selecting…" : "Select"}</button> : null}
       </div>
     </Toolbar>
 
     {!d.students.length ? <EmptyState icon={Users} title="No students yet" text="Add your first student — name, class, parent WhatsApp and monthly fee. It takes under a minute." actionLabel={canWrite ? "Add student" : undefined} onAction={openAdd} />
-      : !list.length ? <EmptyState icon={Search} title="No student matches" text="Try a different search, class or gender filter." actionLabel="Clear filters" onAction={() => { setQ(""); setCls(""); setGf(""); }} />
+      : !list.length ? <EmptyState icon={Search} title="No student matches" text="Try a different search, class or gender filter." actionLabel="Clear filters" onAction={() => { setQ(""); setCls(""); setGf(""); setCampF(""); setStF(""); }} />
       : view === "cards" ? <>
         <div className="grid g3" style={{ marginTop: 6 }}>
-          {list.map((s: any, i: number) => { const pct = attPct(s.id); const paid = paidSet.has(s.id); const on = pickedIds.has(s.id); return (
+          {shown.map((s: any, i: number) => { const pct = attPct(s.id); const paid = paidSet.has(s.id); const on = pickedIds.has(s.id); return (
             <div key={s.id} style={{ position: "relative" }}>
             {selMode ? <button aria-label={on ? "Deselect" : "Select"} onClick={() => togglePick(s.id)} style={{ position: "absolute", top: 10, right: 10, width: 30, height: 30, borderRadius: "50%", border: on ? "2px solid var(--gold)" : "2px solid #c9d8d0", background: on ? "var(--gold)" : "#fff", color: "#12211d", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", zIndex: 2 }}>{on ? <Check size={16} strokeWidth={3} /> : null}</button> : null}
             {on ? <div className="sel-ring" style={{ position: "absolute", inset: 0, borderRadius: 16, pointerEvents: "none", zIndex: 1 }} /> : null}
             <EntityCard href={`/students/${s.id}`} name={s.full_name} index={i} title={<>{s.full_name} {s.is_sample ? <span className="badge gold">SAMPLE</span> : null}</>}
-              meta={<>{className(d.classes, s.class_id)} · {genderBadge(s.gender || "")} {s.gender || "gender not set"}{s.campus ? ` · ${s.campus} campus` : ""}</>}
+              meta={<>{className(d.classes, s.class_id)} · Roll <b className="num">{s.roll_no || "—"}</b> · {genderBadge(s.gender || "")} {s.gender || "gender not set"}{s.campus ? ` · ${s.campus} campus` : ""} <span className="muted">· ID {String(s.id).slice(0, 8)}</span></>}
               badges={<>{pct !== null ? <span className={`badge ${pct >= 85 ? "ok" : pct >= 70 ? "warn" : "bad"}`}>Attendance {pct}%</span> : <span className="badge">no attendance yet</span>}
                 <span className={`badge ${paid ? "ok" : "warn"}`}>{paid ? "fee paid" : "fee pending"}</span>{!s.is_active ? <span className="badge bad">inactive</span> : null}</>}
               stats={[{ label: "Monthly fee", value: fmtRs(s.monthly_fee) }, ...(pct !== null ? [{ label: "Attendance", value: pct + "%" }] : [])]}
@@ -228,18 +232,21 @@ export default function Students() {
             <div className="between"><Link href={`/classes/${c.id}`}><b>{c.name} {c.section}</b></Link><span className="badge">{members.length}</span></div>
             <div className="small muted">{classSuffix(c)}</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10 }}>
-              {members.map((s: any) => <Link key={s.id} href={`/students/${s.id}`} className="tt-block" style={{ minHeight: 0, padding: "6px 9px" }}><b className="small">{s.full_name}</b> <span className="small muted">{genderBadge(s.gender || "")}</span></Link>)}
+              {members.slice(0, 12).map((s: any) => <Link key={s.id} href={`/students/${s.id}`} className="tt-block" style={{ minHeight: 0, padding: "6px 9px" }}><b className="small">{s.full_name}</b> <span className="small muted">#{s.roll_no || "—"} {genderBadge(s.gender || "")}</span></Link>)}
+              {members.length > 12 ? <p className="small muted" style={{ margin: 0 }}>+{members.length - 12} more — open the class for all.</p> : null}
               {!members.length ? <p className="small muted">No students match filters.</p> : null}
             </div>
           </div>); })}
       </div>
       : <div className="card" style={{ overflowX: "auto", marginTop: 6, padding: 6 }}>
-        <table className="responsive"><thead><tr>{selMode ? <th aria-label="Select"></th> : null}<th>Student</th><th>♂/♀</th><th>Class</th><th>Parent WhatsApp</th><th>Monthly fee</th><th></th></tr></thead><tbody>
-          {list.map((s: any) => <tr key={s.id}>{selMode ? <td data-label="Select"><button aria-label={pickedIds.has(s.id) ? "Deselect" : "Select"} onClick={() => togglePick(s.id)} style={{ width: 28, height: 28, borderRadius: 8, border: pickedIds.has(s.id) ? "2px solid var(--gold)" : "2px solid #c9d8d0", background: pickedIds.has(s.id) ? "var(--gold)" : "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>{pickedIds.has(s.id) ? <Check size={15} strokeWidth={3} /> : null}</button></td> : null}<td data-label="Student"><Link href={`/students/${s.id}`}><b>{s.full_name}</b></Link> {s.is_sample ? <span className="badge gold">SAMPLE</span> : null} {!s.is_active ? <span className="badge bad">inactive</span> : null}</td><td data-label="Gender" title={s.gender || "not set"}>{genderBadge(s.gender || "")}</td><td data-label="Class">{className(d.classes, s.class_id)}</td><td data-label="Parent WhatsApp">{s.parent_whatsapp || "—"}</td><td data-label="Monthly fee">{fmtRs(s.monthly_fee)}{s.discount_pct ? ` (-${s.discount_pct}%)` : ""}</td><td><Link href={`/students/${s.id}`}>Open heart →</Link></td></tr>)}
+        <table className="responsive"><thead><tr>{selMode ? <th aria-label="Select"></th> : null}<th>Student</th><th>Roll</th><th>♂/♀</th><th>Class</th><th>Parent WhatsApp</th><th>Monthly fee</th><th></th></tr></thead><tbody>
+          {shown.map((s: any) => <tr key={s.id}>{selMode ? <td data-label="Select"><button aria-label={pickedIds.has(s.id) ? "Deselect" : "Select"} onClick={() => togglePick(s.id)} style={{ width: 28, height: 28, borderRadius: 8, border: pickedIds.has(s.id) ? "2px solid var(--gold)" : "2px solid #c9d8d0", background: pickedIds.has(s.id) ? "var(--gold)" : "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>{pickedIds.has(s.id) ? <Check size={15} strokeWidth={3} /> : null}</button></td> : null}<td data-label="Student"><Link href={`/students/${s.id}`}><b>{s.full_name}</b></Link> {s.is_sample ? <span className="badge gold">SAMPLE</span> : null} {!s.is_active ? <span className="badge bad">inactive</span> : null}<span className="small muted" style={{ display: "block" }}>ID {String(s.id).slice(0, 8)}</span></td><td data-label="Roll" className="num">{s.roll_no || "—"}</td><td data-label="Gender" title={s.gender || "not set"}>{genderBadge(s.gender || "")}</td><td data-label="Class">{className(d.classes, s.class_id)}</td><td data-label="Parent WhatsApp">{s.parent_whatsapp || "—"}</td><td data-label="Monthly fee">{fmtRs(s.monthly_fee)}{s.discount_pct ? ` (-${s.discount_pct}%)` : ""}</td><td><Link href={`/students/${s.id}`}>Open heart →</Link></td></tr>)}
         </tbody></table>
       </div>}
 
-    {canWrite ? <FAB onClick={openAdd} label="Add student" icon={UserPlus} /> : null}
+    {list.length > shown.length ? <div className="row" style={{ justifyContent: "center", marginTop: 16 }}><button className="btn gold" onClick={() => setVis((v) => v + 24)}>Load more students ({shown.length} of {list.length} shown)</button></div> : null}
+
+    {null}
 
     <Modal open={open} onClose={() => setOpen(false)} title="Add student" sub="Goes straight into the class register and fee desk." icon={UserPlus} locked={busy}
       footer={<><button className="btn ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={add} disabled={busy}><UserPlus size={17} />{busy ? "Adding…" : "Add student"}</button></>}>

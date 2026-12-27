@@ -180,7 +180,7 @@ export default function Attendance() {
     {!d.holidays.length ? <EmptyState icon={Umbrella} title="No holidays yet" text="Gazetted holidays added here are excluded from attendance % automatically." actionLabel={canWrite ? "Add holiday" : undefined} onAction={openHol} />
       : <div className="card" style={{ padding: 6 }}>{d.holidays.map((h: any) => <div key={h.id} className="row-item"><span className="small"><span className="num">{String(h.date).slice(0, 10)}</span> — <b>{h.title}</b></span><span className={h.class_id ? "badge" : "badge gold"}>{h.class_id ? "one class" : "whole org"}</span></div>)}</div>}
 
-    {canWrite ? <FAB onClick={openHol} label="Holiday" icon={CalendarPlus} /> : null}
+    {null}
 
     <Modal open={!!reasonFor} onClose={() => setReasonFor(null)} title={reasonFor ? `${reasonFor._status === "leave" ? "Leave" : "Absent"} — ${reasonFor.full_name}` : ""} sub="Recorded with today's register and shown on the student's history." icon={CircleAlert} locked={busy}
       footer={<><button className="btn ghost" onClick={() => setReasonFor(null)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={applyReason} disabled={busy}><CircleCheck size={17} /> Save reason</button></>}>

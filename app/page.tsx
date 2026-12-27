@@ -79,7 +79,7 @@ export default function Home() {
     const boysAtt = attToday.filter((a: any) => ["present", "late"].includes(a.status) && d.students.find((s: any) => s.id === a.student_id)?.campus === "boys").length;
     const girlsAtt = attToday.filter((a: any) => ["present", "late"].includes(a.status) && d.students.find((s: any) => s.id === a.student_id)?.campus === "girls").length;
     const dow = T.getDay() || 7; const slotsToday = (d.slots || []).filter((s: any) => s.day_of_week === dow).sort((a: any, b: any) => a.period - b.period);
-    return { today, trend, pctToday: pctOf(today), pctYest: pctOf(yest), presentToday, markedToday: attToday.length, activeCount: active.length, feesMonth, feesLast, feesToday, teachersPresent, pendingStudents, pendingAmount, absentToday, weak, falling, chronic, topDefaulters, clashes, admBy, classToday, runningNow, upcoming, feeBars, campusParts, boysAtt, girlsAtt, slotsToday };
+    return { today, trend, pctToday: pctOf(today), pctYest: pctOf(yest), presentToday, markedToday: attToday.length, activeCount: active.length, feesMonth, feesLast, feesToday, teachersPresent, pendingStudents, pendingAmount, expected, absentToday, weak, falling, chronic, topDefaulters, clashes, admBy, classToday, runningNow, upcoming, feeBars, campusParts, boysAtt, girlsAtt, slotsToday };
   }, [d]);
   if (!d || !calc) return <Gate><Shell title="Dashboard"><div className="grid g4"><div className="skel" style={{ height: 110 }} /><div className="skel" style={{ height: 110 }} /><div className="skel" style={{ height: 110 }} /><div className="skel" style={{ height: 110 }} /></div><div className="skel" style={{ height: 220, marginTop: 16 }} /></Shell></Gate>;
   const role = profile?.role; const manager = ["super_admin", "principal", "hr", "accountant", "hod"].includes(role || "");
@@ -119,7 +119,7 @@ export default function Home() {
       <div className="between" style={{ marginTop: 6 }}><h2 style={{ margin: 0 }}>Analytics</h2><button className="btn small ghost" onClick={() => setShowGraphs(!showGraphs)}>{showGraphs ? "Hide graphs" : "Show graphs"}</button></div>
       {showGraphs ? <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", marginTop: 12 }}>
         <div className="card lift"><h3 style={{ marginTop: 0 }}>Attendance trend</h3><AreaChart data={calc.trend} label="Present + late as % of marked, last 30 school days" /></div>
-        <div className="card lift"><h3 style={{ marginTop: 0 }}>Fee collection</h3><Bars rows={calc.feeBars} /><p className="small muted" style={{ marginTop: 8 }}>Teal = collected · amber = still pending this month (expected {fmtRs(calc.feesMonth + calc.pendingAmount)}).</p></div>
+        <div className="card lift"><h3 style={{ marginTop: 0 }}>Fee collection</h3><Bars rows={calc.feeBars} /><p className="small muted" style={{ marginTop: 8 }}>Teal = collected · amber = still pending this month (expected {fmtRs(calc.expected)}).</p></div>
         <div className="card lift"><h3 style={{ marginTop: 0 }}>Students by campus</h3><Donut parts={calc.campusParts} /><p className="small muted" style={{ marginTop: 8 }}>“Single / merged” means no separate campus — one mixed campus.</p></div>
       </div> : null}
     </> : null}

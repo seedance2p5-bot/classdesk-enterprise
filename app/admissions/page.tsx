@@ -79,7 +79,7 @@ export default function Admissions() {
         ))}
       </div>}
 
-    {canWrite ? <FAB onClick={openAdd} label="New enquiry" icon={UserPlus} /> : null}
+    {null}
 
     <Modal open={open} onClose={() => setOpen(false)} title="New enquiry" sub="Saved to the pipeline — move to trial or admit anytime." icon={UserPlus} locked={busy}
       footer={<><button className="btn ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={add} disabled={busy}><UserPlus size={17} />{busy ? "Saving…" : "Save enquiry"}</button></>}>

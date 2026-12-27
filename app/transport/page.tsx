@@ -75,7 +75,7 @@ export default function Transport() {
         ))}
       </div>}
 
-    {canWrite ? <FAB onClick={openRoute} label="New route" icon={SquarePlus} /> : null}
+    {null}
 
     <Modal open={routeOpen} onClose={() => setRouteOpen(false)} title="New route" sub="Vehicle, driver and phone — students attach after." icon={SquarePlus} locked={busy}
       footer={<><button className="btn ghost" onClick={() => setRouteOpen(false)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={add} disabled={busy}><SquarePlus size={17} />{busy ? "Saving…" : "Save route"}</button></>}>

@@ -92,7 +92,7 @@ export default function Notices() {
     {(d.notifications || []).length ? <div className="card" style={{ padding: 6 }}>{(d.notifications || []).map((n: any) => <div key={n.id} className="row-item"><span><b>{n.title}</b> <span className="small muted">— {n.body}</span></span><span className="muted small num" style={{ flex: "none" }}>{String(n.created_at).slice(0, 10)}</span></div>)}</div>
       : <EmptyState icon={Bell} title="No notifications yet" text="Posted announcements also appear here." />}
 
-    {canWrite ? <FAB onClick={openAdd} label="Post notice" icon={SquarePlus} /> : null}
+    {null}
 
     <Modal open={open} onClose={() => setOpen(false)} title="Post announcement" sub="Goes to the notice board + everyone's notifications." icon={Megaphone} locked={busy}
       footer={<><button className="btn ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={addAnn} disabled={busy}><Send size={17} />{busy ? "Posting…" : "Post announcement"}</button></>}>

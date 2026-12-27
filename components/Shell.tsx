@@ -125,7 +125,7 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
           <span className="small" style={{ color: "#8fb8aa" }}>{org?.boys_timing ? `Boys ${org.boys_timing}` : ""}{org?.girls_timing ? ` · Girls ${org.girls_timing}` : ""}</span>
         </div> : null}
       </div>
-      <main className="main">{children}</main>
+      <main className="main" key={(effectiveOrgId || "own") + "|" + (viewRole || "real")}>{children}</main>
       <nav className="bottomnav noprint">
         {[["/", "Home", Home], ["/students", "Students", Users], ["/attendance", "Attendance", CalendarCheck2], ["/fees", "Fees", Wallet]].map(([h, l, Ic]: any) => <Link key={h} href={h} className={p === h || (h !== "/" && p?.startsWith(h)) ? "on" : ""}><Ic size={21} />{l}</Link>)}
         <button onClick={() => setMoreOpen(true)} style={{ flex: 1, background: "none", border: "none", color: "#cfe3da", fontSize: 11.5, fontWeight: 600, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minHeight: 60, justifyContent: "center", cursor: "pointer" }}><MoreHorizontal size={21} />More</button>

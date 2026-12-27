@@ -24,7 +24,7 @@ export default function Heart() {
   const toast = useToast();
   const [d, setD] = useState<any>(null);
   const [tab, setTab] = useState("overview");
-  const [allAtt, setAllAtt] = useState<any[]>([]);
+  const [attYear, setAttYear] = useState(new Date().getFullYear()); const [allAtt, setAllAtt] = useState<any[]>([]);
   const [qr, setQr] = useState("");
   const [editOpen, setEditOpen] = useState(false); const [promoOpen, setPromoOpen] = useState(false);
   const [feeOpen, setFeeOpen] = useState(false); const [attOpen, setAttOpen] = useState(false); const [diaryOpen, setDiaryOpen] = useState(false);
@@ -208,8 +208,7 @@ export default function Heart() {
       </div>
       <div className="card lift"><div className="card-title"><Users size={19} /> Gender</div>
         <div style={{ margin: "2px 0 8px" }}><b>{genderLabel(s.gender || "")}</b>{s.campus ? ` · ${s.campus} campus` : " · campus not set (single/merged)"}</div>
-        {canWrite ? <div className="row" style={{ flexWrap: "wrap" }}>{["", "male", "female"].map((g) => <button key={g} className={(s.gender || "") === g ? "btn small" : "btn small ghost"} onClick={() => setGender(g)}>{g ? genderLabel(g) : "Not set"}</button>)}</div> : null}
-        <p className="small muted" style={{ marginTop: 8 }}>Logical only: boys/girls class rosters filter by this; mixed class shows everyone. No lock.</p>
+        <p className="small muted" style={{ marginTop: 8 }}>Logical only: boys/girls class rosters filter by this; mixed class shows everyone. No lock. {canWrite ? <>Change it any time via the <b>Edit student</b> button above.</> : null}</p>
       </div>
       <div className="card lift"><div className="card-title"><GraduationCap size={19} /> At a glance</div>
         <div className="row-item"><span className="small muted">Joined</span><b className="num">{String(s.admission_date || s.created_at || "").slice(0, 10) || "—"}</b></div>
@@ -228,12 +227,19 @@ export default function Heart() {
       <div className="card lift"><div className="between"><span className="card-title" style={{ margin: 0 }}><CalendarCheck2 size={19} /> Full-year calendar</span>
         {canWrite ? <button className="btn small gold" onClick={() => { setFerr(""); setMark({ date: new Date().toISOString().slice(0, 10), status: "present" }); setAttOpen(true); }}><CalendarClock size={15} /> Mark / edit a day</button> : null}</div>
         <p className="small muted" style={{ margin: "6px 0 0" }}>P present · A absent · L late · leave · H holiday (excluded from %).</p>
-        <div className="grid g4" style={{ marginTop: 12 }}>{Array.from({ length: 12 }, (_, m) => { const y = new Date().getFullYear(); const days = new Date(y, m + 1, 0).getDate(); return <div key={m}><b>{new Date(y, m).toLocaleString("en", { month: "short" })}</b><div className="small" style={{ display: "flex", flexWrap: "wrap", gap: 2, marginTop: 4 }}>{Array.from({ length: days }, (_, di) => { const ds = `${y}-${String(m + 1).padStart(2, "0")}-${String(di + 1).padStart(2, "0")}`; const a = allAtt.find((x: any) => x.date === ds); const hol = holidayDates(d.holidays, s.class_id).has(ds); const label = hol ? "H" : a ? (a.status === "present" ? "P" : a.status === "absent" ? "A" : a.status === "late" ? "L" : "·") : ""; return <span key={di} title={ds} style={{ width: 22, height: 22, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 5, background: hol ? "var(--gold-soft)" : a?.status === "absent" ? "#fdecea" : a ? "#e6f4ec" : "#f3f3f3", fontSize: 11, fontWeight: 700 }}>{label || di + 1}</span>; })}</div></div>; })}</div>
+        <div className="row" style={{ marginTop: 10, flexWrap: "wrap" }}>
+          {[...new Set([new Date().getFullYear(), ...allAtt.map((a: any) => Number(String(a.date).slice(0, 4)))].filter(Boolean))].sort((a, b) => b - a).map((y: number) => <button key={y} className={attYear === y ? "btn small" : "btn small ghost"} onClick={() => setAttYear(y)}>{y}</button>)}
+          <span className="small muted">Full history — every marked day, month by month.</span>
+        </div>
+        <div className="row" style={{ marginTop: 8, flexWrap: "wrap" }}>{Array.from({ length: 12 }, (_, m) => { const rows = allAtt.filter((a: any) => String(a.date).startsWith(`${attYear}-${String(m + 1).padStart(2, "0")}`)); if (!rows.length) return null; const good = rows.filter((a: any) => a.status === "present" || a.status === "late").length; return <span key={m} className="badge num">{new Date(attYear, m).toLocaleString("en", { month: "short" })} {Math.round(good / rows.length * 100)}%</span>; })}</div>
+        <div className="grid g4" style={{ marginTop: 12 }}>{Array.from({ length: 12 }, (_, m) => { const y = attYear; const days = new Date(y, m + 1, 0).getDate(); return <div key={m}><b>{new Date(y, m).toLocaleString("en", { month: "short" })}</b><div className="small" style={{ display: "flex", flexWrap: "wrap", gap: 2, marginTop: 4 }}>{Array.from({ length: days }, (_, di) => { const ds = `${y}-${String(m + 1).padStart(2, "0")}-${String(di + 1).padStart(2, "0")}`; const a = allAtt.find((x: any) => x.date === ds); const hol = holidayDates(d.holidays, s.class_id).has(ds); const label = hol ? "H" : a ? (a.status === "present" ? "P" : a.status === "absent" ? "A" : a.status === "late" ? "L" : "·") : ""; return <span key={di} title={ds} style={{ width: 22, height: 22, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 5, background: hol ? "var(--gold-soft)" : a?.status === "absent" ? "#fdecea" : a ? "#e6f4ec" : "#f3f3f3", fontSize: 11, fontWeight: 700 }}>{label || di + 1}</span>; })}</div></div>; })}</div>
         <p className="small" style={{ marginTop: 10 }}>Attendance <b className="num">{pct}%</b> (holidays excluded) · {allAtt.length} days marked</p>
       </div>
-      <div className="card" style={{ marginTop: 16 }}><div className="card-title"><CalendarClock size={19} /> Recent days</div>
-        {[...allAtt].reverse().slice(0, 10).map((a: any) => <div key={a.id} className="row-item"><span className="small"><b className="num">{a.date}</b> <span className="muted">· {className(d.classes, a.class_id)}</span></span><span className={`badge ${a.status === "absent" ? "bad" : a.status === "late" ? "warn" : "ok"}`}>{ATT_LABEL[a.status] || a.status}</span></div>)}
-        {!allAtt.length ? <p className="muted small">No attendance marked yet.</p> : null}
+      <div className="card" style={{ marginTop: 16 }}><div className="card-title"><CalendarClock size={19} /> Day list — {attYear} ({allAtt.filter((a: any) => String(a.date).startsWith(String(attYear))).length} days)</div>
+        <div style={{ maxHeight: 380, overflowY: "auto" }}>
+        {[...allAtt].filter((a: any) => String(a.date).startsWith(String(attYear))).reverse().map((a: any) => <div key={a.id} className="row-item"><span className="small"><b className="num">{a.date}</b> <span className="muted">· {className(d.classes, a.class_id)}</span></span><span className={`badge ${a.status === "absent" ? "bad" : a.status === "late" || a.status === "leave" ? "warn" : "ok"}`}>{ATT_LABEL[a.status] || a.status}</span></div>)}
+        {!allAtt.filter((a: any) => String(a.date).startsWith(String(attYear))).length ? <p className="muted small">No attendance marked in {attYear}.</p> : null}
+        </div>
       </div>
     </div> : null}
 

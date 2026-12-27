@@ -1,10 +1,35 @@
 "use client";
 import { useEffect, useMemo, useState } from "react"; import Link from "next/link"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp } from "@/lib/store"; import { fetchAll, className, fmtRs } from "@/lib/data"; import { AreaChart, Bars, Donut, Sparkline, fmtNum } from "@/components/Charts";
-import { Users, CalendarCheck2, Wallet, UserCheck, TriangleAlert, FileWarning, GraduationCap, ClipboardList, ChevronRight, Megaphone, Sparkles, TrendingDown, UserX, HandCoins, CalendarRange, UserPlus, Gauge } from "lucide-react";
+import { Users, CalendarCheck2, Wallet, UserCheck, TriangleAlert, FileWarning, GraduationCap, ClipboardList, ChevronRight, Megaphone, Sparkles, TrendingDown, UserX, HandCoins, CalendarRange, UserPlus, Gauge, Building2, ShieldCheck, Eye } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 export default function Home() {
-  const { profile, org, scopeOrg, ownerId } = useApp(); const [d, setD] = useState<any>(null); const [showGraphs, setShowGraphs] = useState(true);
+  const { profile, org, scopeOrg, ownerId, effectiveOrgId } = useApp(); const [d, setD] = useState<any>(null); const [showGraphs, setShowGraphs] = useState(true);
+  const [plat, setPlat] = useState<any>(null);
   useEffect(() => { if (profile) fetchAll(scopeOrg(), ownerId(), profile).then(setD); }, [profile, scopeOrg()]); // eslint-disable-line
+  useEffect(() => { if (profile?.role === "super_admin" && !effectiveOrgId) {
+    (async () => {
+      const [o, st, pr, py] = await Promise.all([
+        supabase.from("organizations").select("*"),
+        supabase.from("students").select("id", { count: "exact", head: true }),
+        supabase.from("profiles").select("role"),
+        supabase.from("subscription_payments").select("amount,created_at").order("created_at", { ascending: false }).limit(500),
+      ]);
+      const orgs = o.data || []; const pays = py.data || [];
+      const cutoff = Date.now() - 30 * 864e5;
+      setPlat({
+        orgs: orgs.length,
+        paid: orgs.filter((x: any) => /paid/i.test(x.status || "")).length,
+        trial: orgs.filter((x: any) => /trial/i.test(x.status || "")).length,
+        overdue: orgs.filter((x: any) => !/paid|trial|suspend/i.test(x.status || "")).length,
+        students: st.count || 0,
+        teachers: (pr.data || []).filter((x: any) => x.role === "teacher").length,
+        rev30: pays.filter((x: any) => new Date(x.created_at).getTime() >= cutoff).reduce((a: number, x: any) => a + Number(x.amount || 0), 0),
+        revAll: pays.reduce((a: number, x: any) => a + Number(x.amount || 0), 0),
+        expiring: orgs.filter((x: any) => /trial/i.test(x.status || "") && x.trial_end && (new Date(x.trial_end).getTime() - Date.now()) / 864e5 <= 7).length,
+      });
+    })();
+  } }, [profile?.role, effectiveOrgId]); // eslint-disable-line
   const calc = useMemo(() => {
     if (!d) return null;
     const T = new Date(); const iso = (x: Date) => x.toISOString().slice(0, 10);
@@ -73,6 +98,17 @@ export default function Home() {
         <Link href="/hr" className="kpi" style={{ textDecoration: "none" }} title="Open HR"><span className="k-label"><UserCheck size={13} style={{ verticalAlign: -2 }} /> Teachers present</span><span className="k-value">{calc.teachersPresent}</span><span className="small" style={{ color: "#a9cbc0" }}>marked attendance today</span></Link>
       </div>
     </div>
+
+    {role === "super_admin" && !effectiveOrgId ? <div className="card lift" style={{ marginTop: 16, border: "1.5px solid var(--gold)" }}>
+      <div className="between"><span className="card-title" style={{ margin: 0 }}><ShieldCheck size={19} /> Super Admin — platform at a glance</span><Link className="btn small gold" href="/admin"><Eye size={15} /> Open Super Admin</Link></div>
+      {plat ? <div className="grid g4" style={{ marginTop: 12 }}>
+        <div><div className="small muted">Total organisations</div><b className="num" style={{ fontSize: 24 }}>{plat.orgs}</b><div className="small muted">{plat.paid} paid · {plat.trial} trial · {plat.overdue} overdue</div></div>
+        <div><div className="small muted">Revenue (30d)</div><b className="num" style={{ fontSize: 24 }}>{fmtRs(plat.rev30)}</b><div className="small muted">all-time {fmtRs(plat.revAll)}</div></div>
+        <div><div className="small muted">Platform students</div><b className="num" style={{ fontSize: 24 }}>{plat.students}</b><div className="small muted">{plat.teachers} teachers</div></div>
+        <div><div className="small muted">Trials expiring ≤7d</div><b className="num" style={{ fontSize: 24 }}>{plat.expiring}</b><div className="small muted">act before they lapse</div></div>
+      </div> : <p className="muted small" style={{ marginTop: 10 }}>Loading platform totals…</p>}
+      <p className="small muted" style={{ marginTop: 10 }}>Pick an organisation in the gold pill above to preview its desk — or manage clients, payments and permissions in Super Admin.</p>
+    </div> : null}
 
     {(role === "teacher" || role === "solo_teacher") ? <>
       <h2>Today&apos;s lectures first</h2>

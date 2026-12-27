@@ -13,7 +13,7 @@ export default function Notices() {
   const toast = useToast();
   const [d, setD] = useState<any>(null);
   const [f, setF] = useState<any>({ title: "", body: "", kind: "general" });
-  const [sug, setSug] = useState("");
+  const [sugOpen, setSugOpen] = useState(false); const [sug, setSug] = useState("");
   const [respFor, setRespFor] = useState<string | null>(null); const [respText, setRespText] = useState("");
   const [open, setOpen] = useState(false); const [drawerAnn, setDrawerAnn] = useState<any>(null); const [busy, setBusy] = useState(false); const [ferr, setFerr] = useState("");
 
@@ -38,7 +38,7 @@ export default function Notices() {
     if (error) { toast.error("Could not send", error.message); return; }
     await audit(profile, scopeOrg(), "suggestion_added", "suggestion", sug.slice(0, 60));
     toast.success("Suggestion sent", "Thank you — management will see it below.");
-    setSug(""); load();
+    setSug(""); setSugOpen(false); load();
   }
   async function respond(id: string) {
     const r = respText.trim(); if (!r) return;
@@ -69,18 +69,20 @@ export default function Notices() {
         </div>))}</div>}
 
     <div className="sec-head"><span className="sec-ico gold"><Lightbulb size={19} /></span><h2 style={{ margin: 0 }}>Suggestions from everyone</h2></div>
-    <form className="card lift" onSubmit={addSug}>
-      <label style={{ marginTop: 2 }}>Your suggestion</label>
-      <textarea className="inp" rows={2} required value={sug} onChange={(e) => setSug(e.target.value)} placeholder="Better canteen timing…" />
-      <button className="btn small" style={{ marginTop: 10 }}><Send size={15} /> Send suggestion</button>
-    </form>
+    <div className="row"><button className="btn gold" onClick={() => setSugOpen(true)}><Lightbulb size={16} /> Send a suggestion</button><span className="small muted">Opens a popup — the page stays clean.</span></div>
+    <Modal open={sugOpen} onClose={() => setSugOpen(false)} title="Send a suggestion" sub="Everyone in the organisation can see it below." icon={Lightbulb} locked={busy}
+      footer={<><button className="btn ghost" onClick={() => setSugOpen(false)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={addSug} disabled={busy}><Send size={17} /> Send suggestion</button></>}>
+      <form onSubmit={addSug}>
+        <Field label="Your suggestion" required><textarea className="inp" rows={3} required autoFocus value={sug} onChange={(e) => setSug(e.target.value)} placeholder="Better canteen timing…" /></Field>
+        <button type="submit" style={{ display: "none" }} aria-hidden="true" tabIndex={-1} />
+      </form>
+    </Modal>
     {(d.suggestions || []).length ? <div className="card" style={{ marginTop: 12, padding: 6 }}>
       {(d.suggestions || []).map((s: any) => <div key={s.id} className="row-item" style={{ alignItems: "flex-start" }}>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span className="row" style={{ gap: 8 }}><Avatar name={s.author_name || "?"} size={34} /><b>{s.author_name}</b> <span className="muted small">({s.author_role})</span></span>
           <div style={{ marginTop: 4 }}>{s.body}</div>
           {s.response ? <div className="msgbar info" style={{ margin: "8px 0 2px", padding: "8px 12px" }}><Reply size={15} /><span><b>Response:</b> {s.response}</span></div>
-            : respFor === s.id ? <div className="row" style={{ marginTop: 8, flexWrap: "wrap" }}><input className="inp" style={{ flex: 1, minWidth: 160 }} placeholder="Write a response…" value={respText} onChange={(e) => setRespText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && respond(s.id)} /><button type="button" className="btn small" onClick={() => respond(s.id)}>Save</button><button type="button" className="btn small ghost" onClick={() => setRespFor(null)}>Cancel</button></div>
             : <button className="btn small ghost noprint" style={{ marginTop: 6 }} onClick={() => { setRespFor(s.id); setRespText(""); }}><Reply size={14} /> Respond</button>}
         </span>
       </div>)}
@@ -112,5 +114,10 @@ export default function Notices() {
         <p className="small muted">Posted notices also land in everyone&apos;s notifications.</p>
       </div> : null}
     </Drawer>
+
+    <Modal open={!!respFor} onClose={() => setRespFor(null)} title="Respond to suggestion" icon={Reply} locked={busy}
+      footer={<><button className="btn ghost" onClick={() => setRespFor(null)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={() => { if (respFor) respond(respFor); }} disabled={busy}><Reply size={17} /> Save response</button></>}>
+      <Field label="Response" hint="Shown under the suggestion for everyone."><textarea className="inp" rows={3} autoFocus value={respText} onChange={(e) => setRespText(e.target.value)} placeholder="Write a response…" /></Field>
+    </Modal>
 </Shell></Gate>;
 }

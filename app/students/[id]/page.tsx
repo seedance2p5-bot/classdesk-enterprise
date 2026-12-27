@@ -166,13 +166,13 @@ export default function Heart() {
     { key: "history", label: "History", icon: History, count: hist.length },
   ];
 
-  return <Gate><Shell title={s.full_name} sub={`${className(d.classes, s.class_id)} · Roll ${s.roll_no || "—"}${s.is_sample ? " · SAMPLE" : ""}`}>
+  return <Gate><Shell title={s.full_name} sub={`${className(d.classes, s.class_id)} · Roll ${s.roll_no || "—"}`}>
     {/* Hero profile */}
     <div className="page-hero ui-in" style={{ marginBottom: 14 }}>
       <div style={{ display: "flex", gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
         <Avatar name={s.full_name} size={76} />
         <div style={{ flex: 1, minWidth: 200 }}>
-          <h1 className="ph-title" style={{ margin: 0 }}>{s.full_name} {s.is_sample ? <span className="badge gold" style={{ verticalAlign: "middle" }}>SAMPLE</span> : null} {!s.is_active ? <span className="badge bad" style={{ verticalAlign: "middle" }}>inactive</span> : null}</h1>
+          <h1 className="ph-title" style={{ margin: 0 }}>{s.full_name} {!s.is_active ? <span className="badge bad" style={{ verticalAlign: "middle" }}>inactive</span> : null}</h1>
           <p className="ph-sub" style={{ margin: "4px 0 8px" }}>Guardian: <b style={{ color: "#ffe9a8" }}>{s.parent_name || "—"}</b>{s.parent_whatsapp ? ` · ${s.parent_whatsapp}` : ""}</p>
           <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
             <Link className="badge" href={`/classes/${s.class_id}`}>{className(d.classes, s.class_id)}{cls?.section ? `-${cls.section}` : ""}</Link>

@@ -111,6 +111,7 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
   const viewing = isSuper && (effectiveOrgId || viewRole);
   const viewOrgName = orgs.find((o) => o.id === effectiveOrgId)?.name || org?.name || "";
   const exitPreview = () => { setEffectiveOrgId(null); setViewRole(null); setCamp("all"); try { sessionStorage.removeItem("cd_campus"); } catch {} };
+  const isDemoCtx = !!(org?.is_demo || (profile?.is_test && !org) || (isSuper && !effectiveOrgId && orgs.some((o: any) => o.is_demo)));
   const myProfileHref = (profile?.role === "teacher" || profile?.role === "class_incharge") && profile?.id ? `/teachers/${profile.id}` : "/settings";
 
   const routeMod = moduleForPath(p);
@@ -120,13 +121,13 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
     <aside className="sidebar noprint">
       <div className="brand">
         <div className="brand-name">ClassDesk</div><div className="brand-sub">Enterprise register</div>
-        <div className="org-name">{org?.name || "My desk"}{org?.is_sample ? " · SAMPLE" : ""}</div>
+        <div className="org-name">{org?.name || "My desk"}{isDemoCtx ? <span className="badge gold demo-pill" title="Demo data — sample records for preview, not real students or money. Everything else in ClassDesk is the real product.">Demo data</span> : null}</div>
       </div>
       <nav>
         {grouped.map(([g, ls]) => <div key={g}><div className="nav-group">{g}</div>{ls.map(([h, l]) => { const Ic = ICONS[h] || ChevronRight; return <Link key={h} href={h} className={p === h || (h !== "/" && p?.startsWith(h)) ? "on" : ""} title={l}><Ic size={19} /><span className="nav-label">{l}</span></Link>; })}</div>)}
       </nav>
       <div style={{ marginTop: "auto", paddingTop: 14 }}>
-        <div className="row side-foot-text" style={{ gap: 9 }}><span className="avatar" style={{ width: 36, height: 36, fontSize: 13 }}>{initials}</span><span><span style={{ display: "block", color: "#fff", fontWeight: 700, fontSize: 13.5, lineHeight: 1.2 }}>{profile?.full_name} {profile?.is_test ? <span className="badge gold" style={{ fontSize: 10, padding: "1px 6px" }}>TEST</span> : null}</span><span className="small" style={{ color: "#8fb8aa" }}>{ROLES[role]?.label || role}</span></span></div>
+        <div className="row side-foot-text" style={{ gap: 9 }}><span className="avatar" style={{ width: 36, height: 36, fontSize: 13 }}>{initials}</span><span><span style={{ display: "block", color: "#fff", fontWeight: 700, fontSize: 13.5, lineHeight: 1.2 }}>{profile?.full_name}</span><span className="small" style={{ color: "#8fb8aa" }}>{ROLES[role]?.label || role}</span></span></div>
         <div className="row" style={{ marginTop: 10 }}>
           <button className="iconbtn" style={{ width: 38, height: 38 }} title={collapsed ? "Expand menu" : "Collapse menu"} onClick={() => { const v = !collapsed; setCollapsed(v); try { localStorage.setItem("cd_collapsed", v ? "1" : "0"); } catch {} }}><PanelLeft size={18} /></button>
           <button className="btn small ghost" onClick={async () => { await supabase.auth.signOut(); r.push("/login"); }}><LogOut size={15} /><span className="nav-label">Log out</span></button>

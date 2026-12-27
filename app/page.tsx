@@ -89,7 +89,7 @@ export default function Home() {
   const feeDelta = calc.feesLast > 0 ? Math.round(((calc.feesMonth - calc.feesLast) / calc.feesLast) * 100) : null;
   const dstr = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   const trialSoon = org?.trial_until ? (new Date(org.trial_end || org.trial_until).getTime() - Date.now()) / 864e5 : null;
-  return <Gate><Shell title={`${greet}, ${firstName || "there"}`} sub={`${dstr} · ${org?.name || "My desk"}${d.students.some((s: any) => s.is_sample) ? " · SAMPLE demo data" : ""}`}>
+  return <Gate><Shell title={`${greet}, ${firstName || "there"}`} sub={`${dstr} · ${org?.name || "My desk"}`}>
     <div className="hero noprint">
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 20 }}>
         <Link href="/students" className="kpi" style={{ textDecoration: "none" }} title="Open students"><span className="k-label"><Users size={13} style={{ verticalAlign: -2 }} /> Active students</span><span className="k-value">{calc.activeCount}</span><span className="small" style={{ color: "#a9cbc0" }}>in {d.classes.length} classes →</span></Link>

@@ -93,7 +93,7 @@ export default function Admin() {
     const trial = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
     const { data, error } = await supabase.from("organizations").insert({ name, org_type: "academy", city: "Demo city", trial_end: trial, status: "trial" }).select().single();
     if (error) { setBusy(false); setFerr(error.message); toast.error("Could not create demo trial", error.message); return; }
-    await supabase.from("subscription_payments").insert({ organization_id: data.id, amount: 0, days_delta: 14, note: "Demo trial created by Super Admin", recorded_by: profile?.id });
+    await supabase.from("subscription_payments").insert({ organization_id: data.id, amount: 0, days_delta: 14, note: "Trial created by Super Admin", recorded_by: profile?.id });
     setBusy(false);
     toast.success("Demo trial created", "Assign a principal from People below.");
     setOrgOpen(false); load();
@@ -204,7 +204,7 @@ export default function Admin() {
         <button key={o.id} className="entity-card ui-in" style={{ animationDelay: `${Math.min(i * 45, 400)}ms`, textAlign: "left", width: "100%", cursor: "pointer", font: "inherit" }} onClick={() => setDrawerOrg(o)}>
           <Avatar name={o.name} />
           <span style={{ flex: 1, minWidth: 0 }}>
-            <span className="ec-title">{o.name} {o.is_sample ? <span className="badge gold">SAMPLE</span> : null}</span>
+            <span className="ec-title">{o.name}</span>
             <span className="ec-meta">{o.org_type || "—"}{o.city ? ` · ${o.city}` : ""} · {fmtRs(revByOrg.get(o.id) || 0)} revenue</span>
             <span className="ec-badges"><span className={`badge ${statusTone(o)}`}>{st}</span>{dl !== null ? <span className={`badge num ${dl < 0 ? "bad" : dl <= 7 ? "warn" : ""}`}>{dl < 0 ? `${-dl}d overdue` : `${dl}d left`}</span> : null}</span>
             <span className="ec-stats">
@@ -221,7 +221,7 @@ export default function Admin() {
     <div className="sec-head"><span className="sec-ico"><Users size={19} /></span><h2 style={{ margin: 0 }}>People &amp; permissions</h2><span className="sp" /><span className="badge num">{profiles.length} people</span></div>
     <div className="card" style={{ overflowX: "auto", padding: 6 }}><table className="responsive"><thead><tr><th>Name</th><th>Role</th><th>Org</th><th>Audit-below</th><th>Module permissions</th>{isSuper ? <th>Actions</th> : null}</tr></thead><tbody>
       {profiles.map((p) => { const pc = perms.filter((x) => x.profile_id === p.id).length; return (
-        <tr key={p.id}><td data-label="Name"><b>{p.full_name}</b> {p.is_test ? <span className="badge gold">TEST</span> : null}<div className="small muted">{p.email}</div></td><td data-label="Role">{ROLES[p.role]?.label || p.role} <span className="badge num">L{p.level}</span></td><td data-label="Org" className="small">{orgs.find((o) => o.id === p.organization_id)?.name || "— (platform)"}</td>
+        <tr key={p.id}><td data-label="Name"><b>{p.full_name}</b><div className="small muted">{p.email}</div></td><td data-label="Role">{ROLES[p.role]?.label || p.role} <span className="badge num">L{p.level}</span></td><td data-label="Org" className="small">{orgs.find((o) => o.id === p.organization_id)?.name || "— (platform)"}</td>
         <td data-label="Audit below">{p.can_see_audit_below ? <span className="badge ok">Yes</span> : <span className="badge">No</span>}{isSuper ? <button className="btn small ghost" style={{ marginLeft: 6 }} onClick={() => toggleAudit(p)}>{p.can_see_audit_below ? "Remove" : "Assign"}</button> : null}</td>
         <td data-label="Permissions"><span className="badge num">{pc} on</span></td>
         {isSuper ? <td data-label="Actions"><span className="row" style={{ flexWrap: "wrap" }}><button className="btn small ghost" onClick={() => r.push(`/permissions?tab=user&subject=${p.id}`)}><KeyRound size={14} /> Permissions</button><button className="btn small ghost" onClick={() => { setFerr(""); setRoleVal(p.role); setRoleFor(p); }}>Change role</button></span></td> : null}</tr>); })}
@@ -233,7 +233,7 @@ export default function Admin() {
     </tbody></table><p className="small muted" style={{ padding: "8px 12px", margin: 0 }}>Counts of users holding each module permission. Edit per-person grants via <b>Permissions</b> on any row above — every save is audited.</p></div>
 
     <div className="sec-head"><span className="sec-ico gold"><Landmark size={19} /></span><h2 style={{ margin: 0 }}>Departments</h2></div>
-    <div className="card"><div className="row" style={{ flexWrap: "wrap" }}>{DEPARTMENTS.map((dep) => { const dn = depts.find((x: any) => x.name === dep); const n = dn ? profiles.filter((p) => (p as any).department_id === dn.id).length : 0; return <span key={dep} className="badge">{dep}{dn ? ` · ${n}` : ""}</span>; })}</div><p className="small muted" style={{ marginTop: 8 }}>Seeded per organisation in SAMPLE data. Department permissions use the matrix above.</p></div>
+    <div className="card"><div className="row" style={{ flexWrap: "wrap" }}>{DEPARTMENTS.map((dep) => { const dn = depts.find((x: any) => x.name === dep); const n = dn ? profiles.filter((p) => (p as any).department_id === dn.id).length : 0; return <span key={dep} className="badge">{dep}{dn ? ` · ${n}` : ""}</span>; })}</div><p className="small muted" style={{ marginTop: 8 }}>Seeded per organisation in demo data. Department permissions use the matrix above.</p></div>
 
     <div className="sec-head"><span className="sec-ico"><ScrollText size={19} /></span><h2 style={{ margin: 0 }}>Latest platform activity</h2></div>
     <div className="card" style={{ padding: 6 }}>{auditRows.slice(0, 8).map((a: any, i: number) => (
@@ -248,7 +248,7 @@ export default function Admin() {
     </div>
 
     <div className="sec-head"><span className="sec-ico"><ListChecks size={19} /></span><h2 style={{ margin: 0 }}>Guide schools (Super Admin checklist)</h2></div>
-    <div className="card"><ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.9 }}><li>Create organisation with 14-day trial.</li><li>Ask school to sign up principal (or create TEST-style account and hand over).</li><li>Switch privately into the school → check classes, sample students, timetable.</li><li>Show: attendance one-tap, fee receipt, WhatsApp absent message, parent QR card.</li><li>When paid: Apply days (+30/365) here. DGM sees status + collection, nothing else.</li></ol></div>
+    <div className="card"><ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.9 }}><li>Create organisation with 14-day trial.</li><li>Ask school to sign up principal (or create an account and hand over).</li><li>Switch privately into the school → check classes, students, timetable.</li><li>Show: attendance one-tap, fee receipt, WhatsApp absent message, parent QR card.</li><li>When paid: Apply days (+30/365) here. DGM sees status + collection, nothing else.</li></ol></div>
     </>}
 
     {null}

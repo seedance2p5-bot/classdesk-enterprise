@@ -29,7 +29,7 @@ export default function Dgm() {
       : <div className="grid g3">{orgs.map((o, i) => (
         <EntityCard key={o.id} name={o.name} index={i} title={o.name}
           meta={<>{o.org_type || "—"}{o.city ? ` · ${o.city}` : ""}</>}
-          badges={<><span className={`badge ${statusTone(o.status)}`}>{o.status || "—"}</span>{o.is_sample ? <span className="badge gold">SAMPLE</span> : null}</>}
+          badges={<><span className={`badge ${statusTone(o.status)}`}>{o.status || "—"}</span></>}
           stats={[{ label: "Trial end", value: o.trial_end || "—" }, { label: "Paid until", value: o.paid_until || "—" }]} />
       ))}</div>}
     <div className="msgbar info" style={{ marginTop: 16 }}><ShieldCheck size={18} /><span>Enforced twice: this page has no write controls, and the database rejects writes for role sub_super_admin (can_write()). Students, marks and audit are not visible to you.</span></div>

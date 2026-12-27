@@ -65,3 +65,9 @@ Fully variable permissions — Super Admin (Abdullah) holds ALL and assigns to e
 - Students & Fees lists: search + filters + load-more with counts, Roll no + ID on rows/cards, fees grouped by month.
 - Demo data hygiene: duplicate student names removed (rename-only, counts intact), gender aligned to campus.
 - Avatar dropdown menu (profile/settings/logout) on mobile + PC.
+
+## v3.9.1 — 2026-12-27
+- SAMPLE/TEST removed from every user-facing name, badge, card, row, profile, receipt, result card, parent view, search result and export (code grep = 0; DB demo names cleaned rename-only, counts/IDs/tokens intact).
+- Organisations renamed properly (City College, City School, Riverside Academy); test profiles show clean names ("College Principal").
+- Demo indicated in exactly one elegant place: a small gold "Demo data" pill beside the organisation name in the sidebar (new organizations.is_demo flag), with an explanatory tooltip. Internal is_demo flags and demo inject/remove unchanged.
+- Copy polish: "Open profile", no duplicate stat labels.

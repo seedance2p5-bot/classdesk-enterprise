@@ -82,7 +82,7 @@ export default function TeacherDetail() {
       <div style={{ display: "flex", gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
         <Avatar name={t.full_name} size={76} />
         <div style={{ flex: 1, minWidth: 200 }}>
-          <h1 className="ph-title" style={{ margin: 0 }}>{t.full_name} {t.is_test ? <span className="badge gold" style={{ verticalAlign: "middle" }}>TEST</span> : null}</h1>
+          <h1 className="ph-title" style={{ margin: 0 }}>{t.full_name}</h1>
           <p className="ph-sub" style={{ margin: "4px 0 8px" }}>{ROLES[t.role]?.label || t.role}{mySubjects.length ? ` · ${mySubjects.join(", ")}` : ""}{deptName ? ` · ${deptName}` : ""} · {t.email || ""}</p>
           <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
             <span className="badge">{t.campus_pref && t.campus_pref !== "all" ? `${t.campus_pref} campus view` : "all campuses"}</span>
@@ -144,7 +144,7 @@ export default function TeacherDetail() {
     {tab === "students" ? <div>
       {myStudents.length ? <div className="grid g3">{[...myStudents].sort((a: any, b: any) => a.full_name.localeCompare(b.full_name)).map((s: any, i: number) => { const paid = feePaid(s); return (
         <EntityCard key={s.id} href={`/students/${s.id}`} name={s.full_name} index={i}
-          title={<>{s.full_name} {s.is_sample ? <span className="badge gold">SAMPLE</span> : null}</>}
+          title={<>{s.full_name}</>}
           meta={<>{genderBadge(s.gender || "")} {className(d.classes, s.class_id)}{s.parent_whatsapp ? ` · ${s.parent_whatsapp}` : ""}</>}
           badges={<span className={`badge ${paid ? "ok" : "warn"}`}>{paid ? "fee paid" : "fee pending"}</span>}
           stats={[{ label: "Monthly fee", value: fmtRs(s.monthly_fee) }]}

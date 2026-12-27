@@ -43,7 +43,7 @@ const AV_GRADS = [
   "linear-gradient(135deg,#14532d,#052e16)",
 ];
 export function avatarHue(name: string) { let h = 0; for (const ch of name || "?") h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % AV_GRADS.length; }
-export function initials(name: string) { return (name || "?").replace(/^(SAMPLE|TEST)\s+/i, "").split(/\s+/).filter(Boolean).map((w: string) => w[0]).slice(0, 2).join("").toUpperCase() || "?"; }
+export function initials(name: string) { return (name || "?").split(/\s+/).filter(Boolean).map((w: string) => w[0]).slice(0, 2).join("").toUpperCase() || "?"; }
 export function Avatar({ name, size = 46, fontSize }: { name: string; size?: number; fontSize?: number }) {
   return <span className="ec-avatar" style={{ width: size, height: size, fontSize: fontSize || Math.round(size * 0.38), background: AV_GRADS[avatarHue(name)] }}>{initials(name)}</span>;
 }

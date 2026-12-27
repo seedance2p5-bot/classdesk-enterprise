@@ -67,7 +67,7 @@ export default function Fees() {
   return <Gate roles={["principal", "accountant", "reception", "solo_teacher", "teacher", "class_incharge"]}><Shell title="Fees" sub="Partial, installments, monthly or months upfront. Receipt every time.">
     <PageHeader icon={Wallet} title="Fees" sub="Collect monthly fees, partials and installments — a numbered receipt every time."
       stats={[
-        { icon: CalendarDays, label: "Today", value: fmtRs(tSum), sub: "collected today" },
+        { icon: CalendarDays, label: "Collected today", value: fmtRs(tSum), sub: today },
         { icon: Wallet, label: "Collected this month", value: fmtRs(mSum), sub: today.slice(0, 7) },
         { icon: Users, label: "Due now", value: fmtRs(dueTotal), sub: `${dueList.length} student(s) pending` },
       ]}

@@ -170,7 +170,7 @@ export default function Students() {
   }
 
   return <Gate><Shell title="Students" sub="Tap any card to open the student profile.">
-    <PageHeader icon={Users} title="Students" sub="Every student in your organisation — tap a card for the full heart profile."
+    <PageHeader icon={Users} title="Students" sub="Every student in your organisation — tap a card for the full profile."
       stats={[
         { icon: Users, label: "Students", value: d.students.length, sub: `${d.classes.length} classes` },
         { icon: Wallet, label: "Fee paid this month", value: `${paidCount}/${d.students.length}`, sub: monthKey },
@@ -216,7 +216,7 @@ export default function Students() {
             <div key={s.id} style={{ position: "relative" }}>
             {selMode ? <button aria-label={on ? "Deselect" : "Select"} onClick={() => togglePick(s.id)} style={{ position: "absolute", top: 10, right: 10, width: 30, height: 30, borderRadius: "50%", border: on ? "2px solid var(--gold)" : "2px solid #c9d8d0", background: on ? "var(--gold)" : "#fff", color: "#12211d", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", zIndex: 2 }}>{on ? <Check size={16} strokeWidth={3} /> : null}</button> : null}
             {on ? <div className="sel-ring" style={{ position: "absolute", inset: 0, borderRadius: 16, pointerEvents: "none", zIndex: 1 }} /> : null}
-            <EntityCard href={`/students/${s.id}`} name={s.full_name} index={i} title={<>{s.full_name} {s.is_sample ? <span className="badge gold">SAMPLE</span> : null}</>}
+            <EntityCard href={`/students/${s.id}`} name={s.full_name} index={i} title={<>{s.full_name}</>}
               meta={<>{className(d.classes, s.class_id)} · Roll <b className="num">{s.roll_no || "—"}</b> · {genderBadge(s.gender || "")} {s.gender || "gender not set"}{s.campus ? ` · ${s.campus} campus` : ""} <span className="muted">· ID {String(s.id).slice(0, 8)}</span></>}
               badges={<>{pct !== null ? <span className={`badge ${pct >= 85 ? "ok" : pct >= 70 ? "warn" : "bad"}`}>Attendance {pct}%</span> : <span className="badge">no attendance yet</span>}
                 <span className={`badge ${paid ? "ok" : "warn"}`}>{paid ? "fee paid" : "fee pending"}</span>{!s.is_active ? <span className="badge bad">inactive</span> : null}</>}
@@ -240,7 +240,7 @@ export default function Students() {
       </div>
       : <div className="card" style={{ overflowX: "auto", marginTop: 6, padding: 6 }}>
         <table className="responsive"><thead><tr>{selMode ? <th aria-label="Select"></th> : null}<th>Student</th><th>Roll</th><th>♂/♀</th><th>Class</th><th>Parent WhatsApp</th><th>Monthly fee</th><th></th></tr></thead><tbody>
-          {shown.map((s: any) => <tr key={s.id}>{selMode ? <td data-label="Select"><button aria-label={pickedIds.has(s.id) ? "Deselect" : "Select"} onClick={() => togglePick(s.id)} style={{ width: 28, height: 28, borderRadius: 8, border: pickedIds.has(s.id) ? "2px solid var(--gold)" : "2px solid #c9d8d0", background: pickedIds.has(s.id) ? "var(--gold)" : "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>{pickedIds.has(s.id) ? <Check size={15} strokeWidth={3} /> : null}</button></td> : null}<td data-label="Student"><Link href={`/students/${s.id}`}><b>{s.full_name}</b></Link> {s.is_sample ? <span className="badge gold">SAMPLE</span> : null} {!s.is_active ? <span className="badge bad">inactive</span> : null}<span className="small muted" style={{ display: "block" }}>ID {String(s.id).slice(0, 8)}</span></td><td data-label="Roll" className="num">{s.roll_no || "—"}</td><td data-label="Gender" title={s.gender || "not set"}>{genderBadge(s.gender || "")}</td><td data-label="Class">{className(d.classes, s.class_id)}</td><td data-label="Parent WhatsApp">{s.parent_whatsapp || "—"}</td><td data-label="Monthly fee">{fmtRs(s.monthly_fee)}{s.discount_pct ? ` (-${s.discount_pct}%)` : ""}</td><td><Link href={`/students/${s.id}`}>Open heart →</Link></td></tr>)}
+          {shown.map((s: any) => <tr key={s.id}>{selMode ? <td data-label="Select"><button aria-label={pickedIds.has(s.id) ? "Deselect" : "Select"} onClick={() => togglePick(s.id)} style={{ width: 28, height: 28, borderRadius: 8, border: pickedIds.has(s.id) ? "2px solid var(--gold)" : "2px solid #c9d8d0", background: pickedIds.has(s.id) ? "var(--gold)" : "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>{pickedIds.has(s.id) ? <Check size={15} strokeWidth={3} /> : null}</button></td> : null}<td data-label="Student"><Link href={`/students/${s.id}`}><b>{s.full_name}</b></Link> {!s.is_active ? <span className="badge bad">inactive</span> : null}<span className="small muted" style={{ display: "block" }}>ID {String(s.id).slice(0, 8)}</span></td><td data-label="Roll" className="num">{s.roll_no || "—"}</td><td data-label="Gender" title={s.gender || "not set"}>{genderBadge(s.gender || "")}</td><td data-label="Class">{className(d.classes, s.class_id)}</td><td data-label="Parent WhatsApp">{s.parent_whatsapp || "—"}</td><td data-label="Monthly fee">{fmtRs(s.monthly_fee)}{s.discount_pct ? ` (-${s.discount_pct}%)` : ""}</td><td><Link href={`/students/${s.id}`}>Open profile →</Link></td></tr>)}
         </tbody></table>
       </div>}
 

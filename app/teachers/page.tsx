@@ -70,7 +70,7 @@ export default function Teachers() {
           const studs = d.students.filter((s: any) => myClasses.includes(s.class_id)).length;
           const lecToday = d.slots.filter((s: any) => s.teacher_id === t.id && s.day_of_week === dow).length;
           return <EntityCard key={t.id} href={`/teachers/${t.id}`} name={t.full_name} index={i}
-            title={<>{t.full_name} {t.is_test ? <span className="badge gold">TEST</span> : null}</>}
+            title={<>{t.full_name}</>}
             meta={<>{ROLES[t.role]?.label || t.role}{subs.length ? ` · ${subs.join(", ")}` : ""}{t.email ? ` · ${t.email}` : ""}</>}
             badges={<><span className="badge">{t.campus_pref && t.campus_pref !== "all" ? `${t.campus_pref} campus view` : "all campuses"}</span>{t.is_active === false ? <span className="badge bad">inactive</span> : null}</>}
             stats={[{ label: "Classes", value: myClasses.length }, { label: "Students", value: studs }, { label: "Today", value: lecToday ? `${lecToday} lec` : "—" }]} />;

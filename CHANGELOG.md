@@ -22,3 +22,6 @@ Root cause of "Invalid login credentials": raw-SQL users had instance_id NULL + 
 
 ## v3.2.1 — resume verification + 3 fixes
 Fresh live proof on v3.2.0: 56/56 sign-ins HTTP 200 + 7 JWT->profile portal archetypes correct (SA/DGM/principal/department/teacher/solo/second-org). Fixes: Fees pending count now paid-vs-due per student (was 0 beside Rs 397,500); Students view toggle uses Lucide icons; login routes by profile role to /dgm. Post-deploy re-proof 56/56 on v3.2.1 production (same permanent link).
+
+## v3.3 — premium inside, every screen
+The whole inside app brought to the login's level: shared premium components (hero-stat bands, icon section heads, empty states, success/error msgbars, skeleton loading) applied to students, attendance, timetable, fees, tests, results, library, HR, admissions, transport, WhatsApp, notices, reports, exam, audit, settings, admin/DGM, backend detail pages and the no-login parent view. prompt() reschedule/role-change replaced with inline editors. Class-page fee badges now use paid-vs-due. Logic, RLS and payloads unchanged; post-deploy 56/56 login proof re-run.

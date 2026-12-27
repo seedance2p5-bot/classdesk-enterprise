@@ -85,3 +85,8 @@ Real `signInWithPassword` calls against production Supabase Auth (`adxvrmybjeqmj
 - Method: pg_net password-grant sign-ins (batches of 14) for all 56 `@classdesk.test` accounts against production Auth.
 - Result: **56/56 HTTP 200** (first pass). Tokens purged; proof table dropped.
 - Integrity: perm_grants role rows = 340; students = 577 (dedupe was rename-only); duplicate name groups = 0.
+
+## v3.9.1 — post-deploy login proof (2026-12-27)
+- Method: pg_net password-grant sign-ins (batches of 14) for all 56 `@classdesk.test` accounts.
+- Result: **56/56 HTTP 200**. Tokens purged; proof table dropped.
+- Integrity: perm_grants role rows = 340; students = 577; SAMPLE-prefixed student names = 0; demo orgs flagged = 3.

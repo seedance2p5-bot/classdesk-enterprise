@@ -1,6 +1,6 @@
 # Auth proof — v3.2
 
-Real `signInWithPassword` calls against production Supabase Auth (`adxvrmybjeqmjttonsyu`) executed server-side (pg_net from the project DB, production anon key — the same code path the browser uses). Password for every account: `Test@1234`. Pre-ship run: 56/56 HTTP 200 (first parallel burst hit GoTrue rate limits on 26 — all 26 then passed on throttled retry; 0 credential failures). Re-run post-deploy same method. Raw evidence table: `public.auth_test_results` (RLS-locked). Regression guard: `scripts/auth-smoke.mjs`.
+Real `signInWithPassword` calls against production Supabase Auth (`adxvrmybjeqmjttonsyu`) executed server-side (pg_net from the project DB, production anon key — the same code path the browser uses). Password for every account: `Test@1234`. Pre-ship run: 56/56 HTTP 200 (first parallel burst hit GoTrue rate limits on 26 — all 26 then passed on throttled retry; 0 credential failures). **Post-deploy re-run (v3.2.0, dpl_4Cd91Zu76dYUaVZSPS41yXNQ2oMi READY, same production link): 56/56 HTTP 200** — evidence rows marked `detail='post-deploy v3.2 retest'` in auth_test_results (11 first-pass 429s all passed on throttled retry; 0 credential failures). Raw evidence table: `public.auth_test_results` (RLS-locked). Regression guard: `scripts/auth-smoke.mjs`.
 
 | # | Email | Role | Landing | Result |
 |---|---|---|---|---|

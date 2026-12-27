@@ -108,3 +108,8 @@ Findings -> fixes:
 10. Login at <=560px: brand hero shrinks (h1 24px, gold rule) — was cramped.
 Unchanged by design: print result cards/@media print, all logic/RLS/payloads, parent RPC. Charts are SVG width:100% (donut fixed px by design, sits in reflowed column).
 Post-deploy: production dpl_Hh7X6TxkC8GjnPWzmLYN6Vk97G2d READY (PR#11 merge a7be27e, tag+Release v3.4.0, commit b669d85). Live login proof 56/56 HTTP 200 detail='post-v34' + 7/7 portal archetypes detail='post-v34-portal' (see AUTH_PROOF.md). Screenshots (resp-*.png): login/dashboard/attendance/students/fees/timetable/student-detail/parent at 360/768/1280/1920 + dashboard/attendance landscape 844x390.
+
+
+## v3.5.0 — space-level UX overhaul audit
+Verified gap (v3.4 code): components/ had only Charts/Gate/Shell — no Modal/Toast/Confirm/Field/EntityCard system; students add-form sat at page bottom; no /classes or /teachers list pages; classes/[id] had no add-student and used browser confirm(); admin/settings used confirm() for role/demo removals.
+Fix: components/ui.tsx design system + globals.css v3.5 layer; all 20+ pages rebuilt file-by-file (B1 students/classes/teachers, B2 tests/fees/attendance/results, B3 announcements/library/admissions/transport/hr/whatsapp, B4 exam/admin/dgm/settings/audit/reports/dashboard tiles). Grep proof: zero confirm(/alert(/prompt( in app/. Payloads/audits/scope helpers reused verbatim; DGM remains view-only (no add buttons); results print markup unchanged (v3.4 rule). Screenshots (v35-*.png): every page at 360px first, key pages at 1280px; popups verified (Add student, New test, Post announcement, Add teacher); mobile modal-footer squeeze fixed in CSS.

@@ -113,12 +113,21 @@ export default function Home() {
     </div>
 
     <h2>Quick actions</h2>
-    <div className="row">
-      <Link className="btn" href="/attendance"><CalendarCheck2 size={17} /> Mark attendance</Link>
-      <Link className="btn gold" href="/students"><Users size={17} /> Students</Link>
-      <Link className="btn ghost" href="/fees"><Wallet size={17} /> Take fee</Link>
-      <Link className="btn ghost" href="/tests"><ClipboardList size={17} /> Tests &amp; marks</Link>
-      <Link className="btn ghost" href="/whatsapp"><Megaphone size={17} /> WhatsApp parents</Link>
+    <div className="grid g3">
+      {[
+        { href: "/attendance", icon: CalendarCheck2, t: "Mark attendance", s: "One-tap roster for today", gold: false },
+        { href: "/students", icon: Users, t: "Students", s: "Browse, add or import", gold: true },
+        { href: "/fees", icon: Wallet, t: "Take fee", s: "Receipt prints instantly", gold: false },
+        { href: "/tests", icon: ClipboardList, t: "Tests & marks", s: "Schedule or enter marks", gold: false },
+        { href: "/whatsapp", icon: Megaphone, t: "WhatsApp parents", s: "Absent + fee reminders", gold: false },
+        { href: "/results", icon: Sparkles, t: "Result cards", s: "Printable class reports", gold: false },
+      ].map((x, i) => (
+        <Link key={x.href + x.t} href={x.href} className="card lift ui-in" style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", textDecoration: "none", color: "var(--ink)", animationDelay: `${i * 40}ms` }}>
+          <span className={`sec-ico ${x.gold ? "gold" : ""}`}><x.icon size={20} /></span>
+          <span style={{ flex: 1, minWidth: 0 }}><b>{x.t}</b><div className="small muted">{x.s}</div></span>
+          <ChevronRight size={18} style={{ color: "var(--gold-dark)", flex: "none" }} />
+        </Link>
+      ))}
     </div>
     <h2>Latest notices</h2>
     <div className="card lift">{d.announcements.length ? d.announcements.slice(0, 5).map((a: any) => <Link key={a.id} href="/announcements" style={{ display: "block", borderBottom: "1px solid var(--line)", padding: "7px 0", color: "var(--ink)" }}><b>{a.title}</b> <span className="badge gold">{a.kind}</span><div className="small muted">{a.body}</div></Link>) : <p className="muted">No notice yet. <Link href="/announcements">Add one →</Link></p>}</div>

@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link"; import { usePathname, useRouter } from "next/navigation"; import { useEffect, useMemo, useRef, useState } from "react";
-import { useApp } from "@/lib/store"; import { supabase } from "@/lib/supabase"; import { ROLES } from "@/lib/roles";
+import { useApp } from "@/lib/store"; import { ToastProvider } from "@/components/ui"; import { supabase } from "@/lib/supabase"; import { ROLES } from "@/lib/roles";
 import { LayoutDashboard, Users, UserPlus, BriefcaseBusiness, CalendarCheck2, ClipboardList, Award, CalendarRange, GraduationCap, Wallet, ChartColumn, MessageCircle, Megaphone, BookOpen, Bus, ScrollText, Settings, ShieldCheck, Eye, Search, Bell, LogOut, PanelLeft, X, Home, MoreHorizontal, ChevronRight, RotateCcw, School, UserRound } from "lucide-react";
 
-const ICONS: Record<string, any> = { "/": LayoutDashboard, "/students": Users, "/hr": BriefcaseBusiness, "/admissions": UserPlus, "/attendance": CalendarCheck2, "/tests": ClipboardList, "/results": Award, "/timetable": CalendarRange, "/exam": GraduationCap, "/fees": Wallet, "/reports": ChartColumn, "/whatsapp": MessageCircle, "/announcements": Megaphone, "/library": BookOpen, "/transport": Bus, "/audit": ScrollText, "/settings": Settings, "/admin": ShieldCheck, "/dgm": Eye };
-const GROUPS: [string, string[]][] = [["Overview", ["/"]], ["People", ["/students", "/hr", "/admissions"]], ["Studies", ["/attendance", "/tests", "/results", "/timetable", "/exam"]], ["Money", ["/fees", "/reports"]], ["Communication", ["/whatsapp", "/announcements", "/library", "/transport"]], ["System", ["/dgm", "/audit", "/settings", "/admin"]]];
-const DOMAIN: Record<string, string[]> = { accountant: ["/", "/students", "/fees", "/reports", "/announcements", "/settings"], reception: ["/", "/admissions", "/students", "/announcements", "/settings"], library: ["/", "/library", "/students", "/settings"], transport: ["/", "/transport", "/students", "/settings"], hr: ["/", "/hr", "/students", "/timetable", "/reports", "/announcements", "/settings"], exam_controller: ["/", "/tests", "/results", "/exam", "/reports", "/settings"], teacher: ["/", "/students", "/attendance", "/tests", "/results", "/timetable", "/whatsapp", "/announcements", "/settings"], solo_teacher: ["/", "/students", "/attendance", "/tests", "/results", "/timetable", "/whatsapp", "/announcements", "/settings"] };
+const ICONS: Record<string, any> = { "/": LayoutDashboard, "/students": Users, "/classes": School, "/teachers": GraduationCap, "/hr": BriefcaseBusiness, "/admissions": UserPlus, "/attendance": CalendarCheck2, "/tests": ClipboardList, "/results": Award, "/timetable": CalendarRange, "/exam": GraduationCap, "/fees": Wallet, "/reports": ChartColumn, "/whatsapp": MessageCircle, "/announcements": Megaphone, "/library": BookOpen, "/transport": Bus, "/audit": ScrollText, "/settings": Settings, "/admin": ShieldCheck, "/dgm": Eye };
+const GROUPS: [string, string[]][] = [["Overview", ["/"]], ["People", ["/students", "/classes", "/teachers", "/hr", "/admissions"]], ["Studies", ["/attendance", "/tests", "/results", "/timetable", "/exam"]], ["Money", ["/fees", "/reports"]], ["Communication", ["/whatsapp", "/announcements", "/library", "/transport"]], ["System", ["/dgm", "/audit", "/settings", "/admin"]]];
+const DOMAIN: Record<string, string[]> = { accountant: ["/", "/students", "/classes", "/fees", "/reports", "/announcements", "/settings"], reception: ["/", "/admissions", "/students", "/classes", "/announcements", "/settings"], library: ["/", "/library", "/students", "/classes", "/teachers", "/settings"], transport: ["/", "/transport", "/students", "/classes", "/settings"], hr: ["/", "/hr", "/students", "/classes", "/teachers", "/timetable", "/reports", "/announcements", "/settings"], exam_controller: ["/", "/tests", "/results", "/exam", "/classes", "/teachers", "/settings"], teacher: ["/", "/students", "/classes", "/teachers", "/attendance", "/tests", "/results", "/timetable", "/whatsapp", "/announcements", "/settings"], solo_teacher: ["/", "/students", "/classes", "/teachers", "/attendance", "/tests", "/results", "/timetable", "/whatsapp", "/announcements", "/settings"] };
 
 export default function Shell({ children, title, sub }: { children: React.ReactNode; title: string; sub?: string }) {
   const p = usePathname(); const r = useRouter(); const { profile, org, scopeOrg, ownerId, effectiveOrgId, setEffectiveOrgId, viewRole, setViewRole, user } = useApp();
@@ -15,10 +15,11 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
   const [palOpen, setPalOpen] = useState(false); const [palQ, setPalQ] = useState(""); const [palHits, setPalHits] = useState<any[]>([]); const [sel, setSel] = useState(0);
   const [bellOpen, setBellOpen] = useState(false); const [notes, setNotes] = useState<any[]>([]);
   const [moreOpen, setMoreOpen] = useState(false);
-  const palInput = useRef<HTMLInputElement>(null);
+  const palInput = useRef<HTMLInputElement>(null); const coverRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = coverRef.current; if (!el) return; const set = () => document.documentElement.style.setProperty("--cover-h", el.offsetHeight + "px"); set(); const ro = new ResizeObserver(set); ro.observe(el); return () => ro.disconnect(); }, []);
   const isSuper = profile?.role === "super_admin"; const role = viewRole || profile?.role || "";
 
-  const allLinks: [string, string][] = [["/", "Dashboard"], ["/students", "Students"], ["/attendance", "Attendance"], ["/tests", "Tests"], ["/results", "Results"], ["/fees", "Fees"], ["/timetable", "Timetable"], ["/whatsapp", "WhatsApp"], ["/announcements", "Notices"], ["/reports", "Reports"], ["/hr", "HR"], ["/admissions", "Admissions"], ["/library", "Library"], ["/transport", "Transport"], ["/exam", "Exams"], ["/audit", "Audit log"], ["/settings", "Settings"]];
+  const allLinks: [string, string][] = [["/", "Dashboard"], ["/students", "Students"], ["/classes", "Classes"], ["/teachers", "Teachers"], ["/attendance", "Attendance"], ["/tests", "Tests"], ["/results", "Results"], ["/fees", "Fees"], ["/timetable", "Timetable"], ["/whatsapp", "WhatsApp"], ["/announcements", "Notices"], ["/reports", "Reports"], ["/hr", "HR"], ["/admissions", "Admissions"], ["/library", "Library"], ["/transport", "Transport"], ["/exam", "Exams"], ["/audit", "Audit log"], ["/settings", "Settings"]];
   if (isSuper) allLinks.push(["/admin", "Super Admin"]);
   if (profile?.role === "sub_super_admin") allLinks.splice(1, allLinks.length - 1, ["/dgm", "DGM home"], ["/admin", "Clients & collection"]);
   const domLinks = (!isSuper && profile?.role && DOMAIN[profile.role]) ? allLinks.filter(([h]) => DOMAIN[profile.role].includes(h)) : allLinks;
@@ -59,7 +60,7 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
   const viewOrgName = orgs.find((o) => o.id === effectiveOrgId)?.name || org?.name || "";
 
   if (!user) return <>{children}</>;
-  return <div className={`shell${collapsed ? " collapsed" : ""}`}>
+  return <ToastProvider><div className={`shell${collapsed ? " collapsed" : ""}`}>
     <aside className="sidebar noprint">
       <div className="brand">
         <div className="brand-name">ClassDesk</div><div className="brand-sub">Enterprise register</div>
@@ -77,7 +78,7 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
       </div>
     </aside>
     <div style={{ minWidth: 0 }}>
-      <div className="cover noprint">
+      <div className="cover noprint" ref={coverRef}>
         <div className="row top-row" style={{ gap: 14, flexWrap: "nowrap" }}>
           <div className="top-title" style={{ flex: 1, minWidth: 0 }}><h1 style={{ color: "#fff", margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</h1>{sub ? <div className="small" style={{ color: "#a9cbc0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</div> : null}</div>
           <button className="btn ghost noprint top-search" onClick={() => setPalOpen(true)} style={{ maxWidth: 300, flex: "0 1 300px", minWidth: 0, justifyContent: "flex-start", color: "var(--muted)" }}><Search size={16} /> <span className="search-label" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Search anything…</span><span className="badge kbd-hint" style={{ marginLeft: "auto" }}>Ctrl K</span></button>
@@ -138,5 +139,5 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
           <div className="small muted" style={{ padding: "10px 16px", borderTop: "1px solid var(--line)" }}>↑↓ keys to move · Enter to open · Every result opens the full record page.</div>
         </div>
       </div> : null}
-    </div></div>;
+    </div></div></ToastProvider>;
 }

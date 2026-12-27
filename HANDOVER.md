@@ -2,7 +2,7 @@
 
 ## Live now
 - **Permanent production link: https://classdesk-enterprise.vercel.app** (auto-deploys on merge to main).
-- **v3.4 (current): premium inside + any-screen friendly — phone (360px), tablet rail, laptop and wide-PC (1920px) all audited with screenshots; touch targets >=44px everywhere.** If a login ever fails again, first tap a one-tap chip on the login page (fills email+password for you). Full machine proof: AUTH_PROOF.md (56/56 live sign-ins PASS — re-verified post-deploy on v3.2).
+- **v3.5 (current): space-level UX overhaul — every screen now has the same deep-teal+gold language: hero header with live stats, gold +Add button top-right (mobile FAB too), slide-up popup forms with sticky [Cancel][Save] footers and success toasts. No more bottom-of-page forms, no browser confirm() popups anywhere. New Classes + Teachers browse pages. Logic/RLS untouched.** (v3.4: any-screen responsive, hour-audited 360/768/1280/1920.) If a login ever fails again, first tap a one-tap chip on the login page (fills email+password for you). Full machine proof: AUTH_PROOF.md (56/56 live sign-ins PASS — re-verified post-deploy on v3.2).
 
 ## TEST logins — password for ALL: Test@1234 (or tap the chips on the login page)
 ### Owners

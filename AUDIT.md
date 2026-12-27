@@ -107,3 +107,4 @@ Findings -> fixes:
 9. Donut centre label touched ring at small sizes: hole r30->34, label fonts 15/9 -> 13/8.5.
 10. Login at <=560px: brand hero shrinks (h1 24px, gold rule) — was cramped.
 Unchanged by design: print result cards/@media print, all logic/RLS/payloads, parent RPC. Charts are SVG width:100% (donut fixed px by design, sits in reflowed column).
+Post-deploy: production dpl_Hh7X6TxkC8GjnPWzmLYN6Vk97G2d READY (PR#11 merge a7be27e, tag+Release v3.4.0, commit b669d85). Live login proof 56/56 HTTP 200 detail='post-v34' + 7/7 portal archetypes detail='post-v34-portal' (see AUTH_PROOF.md). Screenshots (resp-*.png): login/dashboard/attendance/students/fees/timetable/student-detail/parent at 360/768/1280/1920 + dashboard/attendance landscape 844x390.

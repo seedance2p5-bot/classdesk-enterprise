@@ -23,9 +23,12 @@ export default function Home() {
     const feesToday = (d.fees || []).filter((f: any) => String(f.created_at || "").slice(0, 10) === today).reduce((s: number, f: any) => s + Number(f.amount), 0);
     const teachersPresent = new Set(attToday.map((a: any) => a.marked_by).filter(Boolean)).size;
     const expected = active.reduce((s: number, x: any) => s + Number(x.monthly_fee || 0) * (1 - (x.discount_pct || 0) / 100), 0);
-    const paidIds = new Set((d.fees || []).filter((f: any) => f.month_label === monthKey).map((f: any) => f.student_id));
-    const pendingStudents = active.filter((s: any) => !paidIds.has(s.id));
-    const pendingAmount = Math.max(0, Math.round(expected - feesMonth));
+    const dueOf = (s: any) => Number(s.monthly_fee || 0) * (1 - (s.discount_pct || 0) / 100);
+    const paidMap = new Map<string, number>();
+    (d.fees || []).filter((f: any) => f.month_label === monthKey).forEach((f: any) => paidMap.set(f.student_id, (paidMap.get(f.student_id) || 0) + Number(f.amount || 0)));
+    const pendingStudents = active.filter((s: any) => (paidMap.get(s.id) || 0) < dueOf(s) - 0.5);
+    const pendingFromRows = pendingStudents.reduce((sum: number, s: any) => sum + Math.max(0, dueOf(s) - (paidMap.get(s.id) || 0)), 0);
+    const pendingAmount = Math.max(0, Math.round(pendingFromRows > 0 ? pendingFromRows : (expected - feesMonth)));
     const absentToday = attToday.filter((a: any) => a.status === "absent").map((a: any) => d.students.find((s: any) => s.id === a.student_id)).filter(Boolean);
     const testById = new Map<string, any>((d.tests || []).map((t: any) => [t.id, t]));
     const marksByStudent = new Map<string, number[]>();

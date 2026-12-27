@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react"; import Link from "next/link"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp } from "@/lib/store"; import { fetchAll, className, fmtRs } from "@/lib/data"; import { supabase } from "@/lib/supabase"; import { audit } from "@/lib/store"; import { downloadCSV } from "@/lib/csv"; import { canAddGender, classSuffix, classMode, modeLabel, genderBadge } from "@/lib/flex";
+import { LayoutGrid, List as ListIcon, Columns3 } from "lucide-react";
 export default function Students(){
  const {profile,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [q,setQ]=useState(""); const [cls,setCls]=useState(""); const [gf,setGf]=useState(""); const [view,setView]=useState<"list"|"cards"|"board">("cards"); const [f,setF]=useState<any>({full_name:"",parent_name:"",parent_whatsapp:"",monthly_fee:3000,class_id:"",gender:""}); const [msg,setMsg]=useState("");
  const load=()=>fetchAll(scopeOrg(),ownerId(),profile).then(setD); useEffect(()=>{if(profile)load()},[profile]);
@@ -22,7 +23,7 @@ export default function Students(){
   <button className="btn ghost" onClick={()=>downloadCSV("students.csv",list.map((s:any)=>({name:s.full_name,class:className(d.classes,s.class_id),parent_whatsapp:s.parent_whatsapp,fee:s.monthly_fee,gender:s.gender||"",active:s.is_active})))}>Export CSV</button>
   <label className="btn ghost" style={{margin:0}}>Import CSV<input type="file" accept=".csv" hidden onChange={importCSV}/></label></div>
   <div className="row noprint" style={{marginTop:10}} role="tablist" aria-label="Student view">
-   {[["cards","▦ Cards"],["list","☰ List"],["board","▤ Board by class"]].map(([v,l]:any)=><button key={v} role="tab" aria-selected={view===v} className={view===v?"pill on":"pill"} onClick={()=>setView(v)}>{l}</button>)}
+   {([["cards",LayoutGrid,"Cards"],["list",ListIcon,"List"],["board",Columns3,"Board by class"]] as const).map(([v,I,l])=><button key={v} role="tab" aria-selected={view===v} className={view===v?"pill on":"pill"} onClick={()=>setView(v)}><I size={14} style={{verticalAlign:"-2px"}}/> {l}</button>)}
    <span className="small muted">{list.length} student(s) shown</span></div>
   <p className="small muted">Import columns: full_name,parent_name,parent_whatsapp,monthly_fee,class,gender (optional: male/female — must fit the class: boys class=male, girls class=female, mixed=any). Campus is optional per class; leave unset for a single/merged campus.</p>{msg?<p>{msg}</p>:null}
   {view==="cards"?<div className="grid g3" style={{marginTop:14}}>{list.map((s:any)=>{const myAtt=d.attendance.filter((a:any)=>a.student_id===s.id); const pct=myAtt.length?Math.round(myAtt.filter((a:any)=>a.status==="present"||a.status==="late").length/myAtt.length*100):null; const paidNow=d.fees.some((f:any)=>f.student_id===s.id&&f.month_label===new Date().toISOString().slice(0,7)); return <Link key={s.id} href={`/students/${s.id}`} className="card lift" style={{color:"var(--ink)",display:"flex",gap:12,alignItems:"flex-start"}}>

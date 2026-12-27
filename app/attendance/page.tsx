@@ -17,7 +17,7 @@ export default function Attendance(){
  const holSet=holidayDates(d.holidays,cls); const monthRows=d.attendance.filter((a:any)=>a.class_id===cls&&String(a.date).startsWith(date.slice(0,7)));
  return <Gate><Shell title="Daily attendance" sub="One tap per student: Present, Absent, Late, Leave. Then Save.">
   {msg?<div className="card" style={{marginBottom:12}}>{msg}</div>:null}
-  <div className="row noprint"><select className="inp" style={{maxWidth:220}} value={cls} onChange={e=>setCls(e.target.value)}>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}</option>)}</select>
+  <div className="row noprint"><select className="inp" style={{maxWidth:220}} value={cls} onChange={e=>setCls(e.target.value)}>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}{c.batch?` · ${c.batch}${c.start_date?` (starts ${String(c.start_date).slice(0,10)})`:``}`:``}</option>)}</select>
   <input className="inp" type="date" style={{maxWidth:180}} value={date} onChange={e=>setDate(e.target.value)}/>
   <button className="btn ghost" onClick={()=>markAll("present")}>All present</button>
   <button className="btn" onClick={saveAll}>Save attendance</button>
@@ -30,7 +30,7 @@ export default function Attendance(){
   <h2>Add holiday (gazetted)</h2><form className="card" onSubmit={addHoliday}><div className="grid g2">
    <div><label>Date</label><input className="inp" type="date" required value={holiday.date} onChange={e=>setHoliday({...holiday,date:e.target.value})}/></div>
    <div><label>Title / reason</label><input className="inp" required value={holiday.title} onChange={e=>setHoliday({...holiday,title:e.target.value})} placeholder="Eid holiday"/></div>
-   <div><label>Apply to</label><select className="inp" value={holiday.class_id} onChange={e=>setHoliday({...holiday,class_id:e.target.value})}><option value="">Whole organisation</option>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section} only</option>)}</select></div>
+   <div><label>Apply to</label><select className="inp" value={holiday.class_id} onChange={e=>setHoliday({...holiday,class_id:e.target.value})}><option value="">Whole organisation</option>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}{c.batch?` · ${c.batch}${c.start_date?` (starts ${String(c.start_date).slice(0,10)})`:``}`:``} only</option>)}</select></div>
    <div><label><input type="checkbox" checked={holiday.announce} onChange={e=>setHoliday({...holiday,announce:e.target.checked})}/> Announce to everyone</label></div></div>
    <button className="btn" style={{marginTop:12}}>Save holiday</button></form>
   <h2>Holidays list</h2><div className="card">{d.holidays.map((h:any)=><div key={h.id} className="small" style={{borderBottom:"1px solid var(--line)",padding:"5px 0"}}>{String(h.date).slice(0,10)} — <b>{h.title}</b> {h.class_id?"(one class)":"(whole org)"}</div>)}</div>

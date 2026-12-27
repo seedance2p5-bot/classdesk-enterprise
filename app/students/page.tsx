@@ -15,7 +15,7 @@ export default function Students(){
  const list=d.students.filter((s:any)=>(!q||s.full_name.toLowerCase().includes(q.toLowerCase()))&&(!cls||s.class_id===cls));
  return <Gate><Shell title="Students" sub="Tap a name to open the student profile heart.">
   <div className="row noprint"><input className="inp" style={{maxWidth:300}} placeholder="Search name…" value={q} onChange={e=>setQ(e.target.value)}/>
-  <select className="inp" style={{maxWidth:200}} value={cls} onChange={e=>setCls(e.target.value)}><option value="">All classes</option>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}</option>)}</select>
+  <select className="inp" style={{maxWidth:200}} value={cls} onChange={e=>setCls(e.target.value)}><option value="">All classes</option>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}{c.batch?` · ${c.batch}${c.start_date?` (starts ${String(c.start_date).slice(0,10)})`:``}`:``}</option>)}</select>
   <button className="btn ghost" onClick={()=>downloadCSV("students.csv",list.map((s:any)=>({name:s.full_name,class:className(d.classes,s.class_id),parent_whatsapp:s.parent_whatsapp,fee:s.monthly_fee,active:s.is_active})))}>Export CSV</button>
   <label className="btn ghost" style={{margin:0}}>Import CSV<input type="file" accept=".csv" hidden onChange={importCSV}/></label></div>
   <p className="small muted">Import columns: full_name,parent_name,parent_whatsapp,monthly_fee,class</p>{msg?<p>{msg}</p>:null}
@@ -24,7 +24,7 @@ export default function Students(){
   </tbody></table>{!list.length?<p className="muted">No student found. Add below.</p>:null}</div>
   <h2>Add student</h2><form className="card" onSubmit={add}><div className="grid g2">
    <div><label>Full name</label><input className="inp" required value={f.full_name} onChange={e=>setF({...f,full_name:e.target.value})}/></div>
-   <div><label>Class</label><select className="inp" value={f.class_id} onChange={e=>setF({...f,class_id:e.target.value})}><option value="">Choose…</option>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}</option>)}</select></div>
+   <div><label>Class</label><select className="inp" value={f.class_id} onChange={e=>setF({...f,class_id:e.target.value})}><option value="">Choose…</option>{d.classes.map((c:any)=><option key={c.id} value={c.id}>{c.name} {c.section}{c.batch?` · ${c.batch}${c.start_date?` (starts ${String(c.start_date).slice(0,10)})`:``}`:``}</option>)}</select></div>
    <div><label>Parent name</label><input className="inp" value={f.parent_name} onChange={e=>setF({...f,parent_name:e.target.value})}/></div>
    <div><label>Parent WhatsApp (any format)</label><input className="inp" value={f.parent_whatsapp} onChange={e=>setF({...f,parent_whatsapp:e.target.value})} placeholder="0300 1234567"/></div>
    <div><label>Monthly fee (Rs)</label><input className="inp" type="number" min="0" value={f.monthly_fee} onChange={e=>setF({...f,monthly_fee:e.target.value})}/></div></div>

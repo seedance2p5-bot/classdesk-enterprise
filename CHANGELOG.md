@@ -9,4 +9,4 @@ Complete multi-tenant ClassDesk Enterprise: Supabase RLS org isolation, all role
 - College batch fields on classes (stream/part/batch/start_date) for v2.0 demo dataset.
 
 ## v2.0 — Maximum demo enterprise dataset
-(added at v2.0 tag: demo college, school, solo views — see HANDOVER.md)
+Demo College (216 students, 12 batches, 10 subjects/teachers, full attendance/tests/fees/timetable/diary), Demo School, solo-teacher demo, role-accurate teacher scoping, departments+permissions seeded. Production: https://classdesk-enterprise.vercel.app (auto-deploy on main).

@@ -78,9 +78,9 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
     </aside>
     <div style={{ minWidth: 0 }}>
       <div className="cover noprint">
-        <div className="row" style={{ gap: 14, flexWrap: "nowrap" }}>
-          <div style={{ flex: 1, minWidth: 0 }}><h1 style={{ color: "#fff", margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</h1>{sub ? <div className="small" style={{ color: "#a9cbc0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</div> : null}</div>
-          <button className="btn ghost noprint" onClick={() => setPalOpen(true)} style={{ maxWidth: 300, flex: "0 1 300px", justifyContent: "flex-start", color: "var(--muted)" }}><Search size={16} /> <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Search anything…</span><span className="badge" style={{ marginLeft: "auto" }}>Ctrl K</span></button>
+        <div className="row top-row" style={{ gap: 14, flexWrap: "nowrap" }}>
+          <div className="top-title" style={{ flex: 1, minWidth: 0 }}><h1 style={{ color: "#fff", margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</h1>{sub ? <div className="small" style={{ color: "#a9cbc0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</div> : null}</div>
+          <button className="btn ghost noprint top-search" onClick={() => setPalOpen(true)} style={{ maxWidth: 300, flex: "0 1 300px", minWidth: 0, justifyContent: "flex-start", color: "var(--muted)" }}><Search size={16} /> <span className="search-label" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Search anything…</span><span className="badge kbd-hint" style={{ marginLeft: "auto" }}>Ctrl K</span></button>
           <div style={{ position: "relative" }}>
             <button className="iconbtn" aria-label="Notifications" onClick={() => setBellOpen(!bellOpen)}><Bell size={19} />{notes.length ? <span className="n-badge">{notes.length > 9 ? "9+" : notes.length}</span> : null}</button>
             {bellOpen ? <div className="panel noprint">
@@ -89,7 +89,7 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
               <Link href="/announcements" className="small" onClick={() => setBellOpen(false)} style={{ display: "block", padding: "10px 14px", fontWeight: 700 }}>Open notice board →</Link>
             </div> : null}
           </div>
-          <span className="avatar gold" title={`${profile?.full_name} · ${ROLES[role]?.label || role}`} style={{ width: 42, height: 42 }}>{initials}</span>
+          <span className="avatar gold top-avatar" title={`${profile?.full_name} · ${ROLES[role]?.label || role}`} style={{ width: 42, height: 42 }}>{initials}</span>
         </div>
         {viewing ? <div className="row" style={{ marginTop: 12, background: "rgba(201,162,39,.16)", border: "1px solid var(--gold)", borderRadius: 12, padding: "8px 12px" }}>
           <ShieldCheck size={17} color="#e8d9a0" /><span className="small" style={{ color: "#ffe9a8" }}><b>Viewing as</b> {viewOrgName}{viewRole ? ` · ${ROLES[viewRole]?.label}` : ""} — private preview, only you can see this. Nothing is changed in audit.</span>

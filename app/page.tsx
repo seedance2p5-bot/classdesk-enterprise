@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react"; import Link from "next/link"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp } from "@/lib/store"; import { fetchAll, className, fmtRs } from "@/lib/data";
 export default function Home(){ const {profile,org,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [showGraphs,setShowGraphs]=useState(true);
- useEffect(()=>{ if(profile) fetchAll(scopeOrg(),ownerId()).then(setD); },[profile,scopeOrg()]);
+ useEffect(()=>{ if(profile) fetchAll(scopeOrg(),ownerId(),profile).then(setD); },[profile,scopeOrg()]);
  if(!d) return <Gate><Shell title="Dashboard"><p className="muted">Loading…</p></Shell></Gate>;
  const role=profile?.role; const today=new Date().toISOString().slice(0,10);
  const attToday=d.attendance.filter((a:any)=>a.date===today); const present=attToday.filter((a:any)=>a.status==="present"||a.status==="late").length;

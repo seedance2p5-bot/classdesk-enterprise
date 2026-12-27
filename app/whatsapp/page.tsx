@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"; import Link from "next/link"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { fetchAll, fmtRs } from "@/lib/data"; import { supabase } from "@/lib/supabase"; import { waLink, fillTemplate, SYSTEM_TEMPLATES, waNumber } from "@/lib/whatsapp";
 export default function WhatsApp(){
  const {profile,org,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [tpl,setTpl]=useState(SYSTEM_TEMPLATES[0]); const [custom,setCustom]=useState<any>({name:"",body:""}); const [extra,setExtra]=useState<Record<string,string>>({}); const [msg,setMsg]=useState(""); const [manual,setManual]=useState({phone:"",text:"Assalam-o-Alaikum!"});
- const load=()=>fetchAll(scopeOrg(),ownerId()).then(setD); useEffect(()=>{if(profile)load()},[profile]);
+ const load=()=>fetchAll(scopeOrg(),ownerId(),profile).then(setD); useEffect(()=>{if(profile)load()},[profile]);
  const allTpl=[...SYSTEM_TEMPLATES, ...(d?.templates||[]).map((t:any)=>({name:t.name,body:t.body,custom:true}))];
  async function saveCustom(e:any){ e.preventDefault(); await supabase.from("whatsapp_templates").insert({organization_id:scopeOrg(),owner_id:ownerId(),name:custom.name,body:custom.body}); await audit(profile,scopeOrg(),"whatsapp_template_created","template",custom.name); setMsg("Your template saved."); load(); }
  async function logSend(s:any){ await supabase.from("whatsapp_log").insert({organization_id:scopeOrg(),owner_id:ownerId(),student_id:s.id,template_name:tpl.name,phone:s.parent_whatsapp,sent_by:profile?.id}); load(); }

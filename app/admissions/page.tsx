@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { fetchAll } from "@/lib/data"; import { supabase } from "@/lib/supabase";
 export default function Admissions(){
  const {profile,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [f,setF]=useState<any>({name:"",phone:"",subject:"Class enquiry"}); const [msg,setMsg]=useState("");
- const load=()=>fetchAll(scopeOrg(),ownerId()).then(setD); useEffect(()=>{if(profile)load()},[profile]);
+ const load=()=>fetchAll(scopeOrg(),ownerId(),profile).then(setD); useEffect(()=>{if(profile)load()},[profile]);
  async function add(e:any){ e.preventDefault(); await supabase.from("applicants").insert({organization_id:scopeOrg(),owner_id:ownerId(),name:f.name,phone:f.phone,subject:f.subject,status:"enquiry"}); await audit(profile,scopeOrg(),"admission_enquiry","admissions",f.name); setMsg("Enquiry saved."); load(); }
  async function move(x:any,status:string){ await supabase.from("applicants").update({status}).eq("id",x.id); if(status==="admitted"){ await supabase.from("students").insert({organization_id:scopeOrg(),owner_id:ownerId(),full_name:x.name,parent_whatsapp:x.phone,monthly_fee:3000,is_sample:true,is_active:true}); await audit(profile,scopeOrg(),"student_admitted","student",x.name);} load(); }
  if(!d) return <Gate><Shell title="Admissions"><p className="muted">Loading…</p></Shell></Gate>;

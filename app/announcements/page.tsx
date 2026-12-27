@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { fetchAll } from "@/lib/data"; import { supabase } from "@/lib/supabase";
 export default function Notices(){
  const {profile,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [f,setF]=useState<any>({title:"",body:"",kind:"general"}); const [sug,setSug]=useState(""); const [msg,setMsg]=useState("");
- const load=()=>fetchAll(scopeOrg(),ownerId()).then(setD); useEffect(()=>{if(profile)load()},[profile]);
+ const load=()=>fetchAll(scopeOrg(),ownerId(),profile).then(setD); useEffect(()=>{if(profile)load()},[profile]);
  async function addAnn(e:any){ e.preventDefault(); await supabase.from("announcements").insert({organization_id:scopeOrg(),owner_id:ownerId(),title:f.title,body:f.body,kind:f.kind}); await supabase.from("notifications").insert({organization_id:scopeOrg(),owner_id:ownerId(),role_target:"all",title:f.title,body:f.body}); await audit(profile,scopeOrg(),"announcement_posted","announcement",f.title); setMsg("Announcement posted."); load(); }
  async function addSug(e:any){ e.preventDefault(); await supabase.from("suggestions").insert({organization_id:scopeOrg(),owner_id:ownerId(),author_name:profile?.full_name,author_role:profile?.role,body:sug}); await audit(profile,scopeOrg(),"suggestion_added","suggestion",sug.slice(0,60)); setSug(""); setMsg("Suggestion sent. Thank you."); load(); }
  async function respond(id:string){ const r=prompt("Response to this suggestion:"); if(!r) return; await supabase.from("suggestions").update({response:r}).eq("id",id); load(); }

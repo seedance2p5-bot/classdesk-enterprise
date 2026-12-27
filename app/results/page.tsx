@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react"; import Link from "next/link"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp } from "@/lib/store"; import { fetchAll, className, fmtRs } from "@/lib/data"; import { percent, holidayDates } from "@/lib/attendance"; import { waLink, fillTemplate } from "@/lib/whatsapp"; import { supabase } from "@/lib/supabase";
 export default function Results(){
  const {profile,org,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [cls,setCls]=useState(""); const [type,setType]=useState(""); const [subject,setSubject]=useState(""); const [studentId,setStudentId]=useState(""); const [allAtt,setAllAtt]=useState<any[]>([]);
- useEffect(()=>{ if(profile) fetchAll(scopeOrg(),ownerId()).then(x=>{setD(x); if(x.classes[0]) setCls(x.classes[0].id);}); supabase.from("attendance").select("*").then(({data})=>setAllAtt(data||[])); },[profile]);
+ useEffect(()=>{ if(profile) fetchAll(scopeOrg(),ownerId(),profile).then(x=>{setD(x); if(x.classes[0]) setCls(x.classes[0].id);}); supabase.from("attendance").select("*").then(({data})=>setAllAtt(data||[])); },[profile]);
  if(!d) return <Gate><Shell title="Results"><p className="muted">Loading…</p></Shell></Gate>;
  const tests=d.tests.filter((t:any)=>(!cls||t.class_id===cls)&&(!type||t.test_type===type)&&(!subject||t.subject_id===subject));
  const students=d.students.filter((s:any)=>!cls||s.class_id===cls);

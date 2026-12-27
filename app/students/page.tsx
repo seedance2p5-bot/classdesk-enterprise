@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"; import Link from "next/link"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp } from "@/lib/store"; import { fetchAll, className, fmtRs } from "@/lib/data"; import { supabase } from "@/lib/supabase"; import { audit } from "@/lib/store"; import { downloadCSV } from "@/lib/csv";
 export default function Students(){
  const {profile,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [q,setQ]=useState(""); const [cls,setCls]=useState(""); const [f,setF]=useState<any>({full_name:"",parent_name:"",parent_whatsapp:"",monthly_fee:3000,class_id:""}); const [msg,setMsg]=useState("");
- const load=()=>fetchAll(scopeOrg(),ownerId()).then(setD); useEffect(()=>{if(profile)load()},[profile]);
+ const load=()=>fetchAll(scopeOrg(),ownerId(),profile).then(setD); useEffect(()=>{if(profile)load()},[profile]);
  async function add(e:any){ e.preventDefault(); const payload:any={full_name:f.full_name,parent_name:f.parent_name,parent_whatsapp:f.parent_whatsapp,monthly_fee:Number(f.monthly_fee),class_id:f.class_id||null,organization_id:scopeOrg(),owner_id:ownerId(),is_sample:true};
   const {data,error}=await supabase.from("students").insert(payload).select().single(); if(error){setMsg(error.message);return;}
   if(data.class_id){const c=d.classes.find((x:any)=>x.id===data.class_id); await supabase.from("class_history").insert({organization_id:scopeOrg(),owner_id:ownerId(),student_id:data.id,class_name:c?c.name:"",from_date:new Date().toISOString().slice(0,10)});}

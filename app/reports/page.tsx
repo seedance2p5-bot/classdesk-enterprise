@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp } from "@/lib/store"; import { fetchAll, fmtRs, className } from "@/lib/data"; import { downloadCSV } from "@/lib/csv"; import { percent, holidayDates } from "@/lib/attendance"; import { supabase } from "@/lib/supabase";
 export default function Reports(){
  const {profile,org,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [show,setShow]=useState(true); const [allAtt,setAllAtt]=useState<any[]>([]);
- useEffect(()=>{ if(profile){ fetchAll(scopeOrg(),ownerId()).then(setD); supabase.from("attendance").select("*").then(({data})=>setAllAtt(data||[])); } },[profile]);
+ useEffect(()=>{ if(profile){ fetchAll(scopeOrg(),ownerId(),profile).then(setD); supabase.from("attendance").select("*").then(({data})=>setAllAtt(data||[])); } },[profile]);
  if(!d) return <Gate><Shell title="Reports"><p className="muted">Loading…</p></Shell></Gate>;
  const manager=["super_admin","principal","hr","accountant"].includes(profile?.role||"");
  const best=[...d.students].map((s:any)=>{const ms=d.marks.filter((m:any)=>m.student_id===s.id); const avg=ms.length?Math.round(ms.reduce((a:number,m:any)=>{const t=d.tests.find((x:any)=>x.id===m.test_id); return a+(t?Number(m.marks_obtained)/Number(t.max_marks)*100:0);},0)/ms.length):0; return {s,avg,att:percent(allAtt.filter((a:any)=>a.student_id===s.id),holidayDates(d.holidays,s.class_id))};}).sort((a:any,b:any)=>b.avg-a.avg);

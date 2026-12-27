@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"; import Link from "next/link"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { fetchAll } from "@/lib/data"; import { supabase } from "@/lib/supabase"; import { STATUSES, percent, holidayDates } from "@/lib/attendance"; import { downloadCSV } from "@/lib/csv";
 export default function Attendance(){
  const {profile,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [cls,setCls]=useState(""); const [date,setDate]=useState(""); const [marks,setMarks]=useState<Record<string,string>>({}); const [msg,setMsg]=useState(""); const [holiday,setHoliday]=useState<any>({date:"",title:"",class_id:"",announce:true});
- const load=()=>fetchAll(scopeOrg(),ownerId()).then(x=>{setD(x); if(!cls&&x.classes[0]) setCls(x.classes[0].id);});
+ const load=()=>fetchAll(scopeOrg(),ownerId(),profile).then(x=>{setD(x); if(!cls&&x.classes[0]) setCls(x.classes[0].id);});
  useEffect(()=>{ if(!date) setDate(new Date().toISOString().slice(0,10)); if(profile)load()},[profile,date]);
  useEffect(()=>{ if(d){ const m:Record<string,string>={}; d.attendance.filter((a:any)=>a.date===date).forEach((a:any)=>m[a.student_id]=a.status); setMarks(m);} },[d,date]);
  async function saveAll(){ const rows=d.students.filter((s:any)=>s.class_id===cls&&s.is_active).map((s:any)=>({organization_id:scopeOrg(),owner_id:ownerId(),student_id:s.id,class_id:cls,date,status:marks[s.id]||"present",marked_by:profile?.id}));

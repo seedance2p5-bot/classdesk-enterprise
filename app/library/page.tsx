@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { fetchAll } from "@/lib/data"; import { supabase } from "@/lib/supabase";
 export default function Library(){
  const {profile,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [f,setF]=useState<any>({title:"",author:"",copies:1}); const [sel,setSel]=useState<any>({book_id:"",student_id:""}); const [msg,setMsg]=useState("");
- const load=()=>fetchAll(scopeOrg(),ownerId()).then(setD); useEffect(()=>{if(profile)load()},[profile]);
+ const load=()=>fetchAll(scopeOrg(),ownerId(),profile).then(setD); useEffect(()=>{if(profile)load()},[profile]);
  async function addBook(e:any){ e.preventDefault(); await supabase.from("library_books").insert({organization_id:scopeOrg(),owner_id:ownerId(),title:f.title,author:f.author,copies:Number(f.copies)}); await audit(profile,scopeOrg(),"book_added","library",f.title); load(); }
  async function issue(e:any){ e.preventDefault(); await supabase.from("library_issues").insert({organization_id:scopeOrg(),owner_id:ownerId(),book_id:sel.book_id,student_id:sel.student_id}); await audit(profile,scopeOrg(),"book_issued","library",sel.book_id); load(); }
  async function ret(id:string){ await supabase.from("library_issues").update({returned_at:new Date().toISOString()}).eq("id",id); load(); }

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react"; import Gate from "@/components/Gate
 const TYPES=["weekly","monthly","quiz","assignment","term","final"];
 export default function Tests(){
  const {profile,org,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [f,setF]=useState<any>({title:"",test_type:"weekly",class_id:"",subject_id:"",test_date:"",max_marks:100,pass_marks:40}); const [msg,setMsg]=useState(""); const [selTest,setSelTest]=useState(""); const [marks,setMarks]=useState<Record<string,string>>({});
- const load=()=>fetchAll(scopeOrg(),ownerId()).then(x=>{setD(x); if(x.tests[0]&&!selTest) setSelTest(x.tests[0].id); if(!f.class_id&&x.classes[0]) setF({...f,class_id:x.classes[0].id});});
+ const load=()=>fetchAll(scopeOrg(),ownerId(),profile).then(x=>{setD(x); if(x.tests[0]&&!selTest) setSelTest(x.tests[0].id); if(!f.class_id&&x.classes[0]) setF({...f,class_id:x.classes[0].id});});
  useEffect(()=>{ if(profile){ if(!f.test_date) setF((prev:any)=>({...prev,test_date:new Date().toISOString().slice(0,10)})); load(); } },[profile]);
  useEffect(()=>{ if(d&&selTest){ const m:Record<string,string>={}; d.marks.filter((x:any)=>x.test_id===selTest).forEach((x:any)=>m[x.student_id]=String(x.marks_obtained??"")); setMarks(m);} },[d,selTest]);
  async function create(e:any){ e.preventDefault(); const {data,error}=await supabase.from("tests").insert({...f,max_marks:Number(f.max_marks),pass_marks:Number(f.pass_marks),organization_id:scopeOrg(),owner_id:ownerId(),status:"scheduled"}).select().single(); if(error){setMsg(error.message);return;} await audit(profile,scopeOrg(),"test_created","test",f.title); setSelTest(data.id); setMsg("Test scheduled."); load(); }

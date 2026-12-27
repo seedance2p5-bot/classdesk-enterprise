@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"; import Link from "next/link"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { fetchAll } from "@/lib/data"; import { supabase } from "@/lib/supabase";
 export default function Hr(){
  const {profile,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [a,setA]=useState<any>({name:"",phone:"",subject:""}); const [lv,setLv]=useState<any>({teacher_id:"",from_date:"",to_date:"",reason:""}); const [rate,setRate]=useState(8000); const [msg,setMsg]=useState("");
- const load=()=>fetchAll(scopeOrg(),ownerId()).then(setD); useEffect(()=>{if(profile)load()},[profile]);
+ const load=()=>fetchAll(scopeOrg(),ownerId(),profile).then(setD); useEffect(()=>{if(profile)load()},[profile]);
  async function addApplicant(e:any){ e.preventDefault(); await supabase.from("applicants").insert({organization_id:scopeOrg(),owner_id:ownerId(),...a,status:"enquiry"}); await audit(profile,scopeOrg(),"applicant_added","hr",a.name); setMsg("Applicant saved."); load(); }
  async function move(id:string,status:string){ await supabase.from("applicants").update({status}).eq("id",id); load(); }
  async function applyLeave(e:any){ e.preventDefault(); await supabase.from("leaves").insert({organization_id:scopeOrg(),owner_id:ownerId(),teacher_id:lv.teacher_id||null,from_date:lv.from_date||null,to_date:lv.to_date||null,reason:lv.reason,status:"pending"}); await audit(profile,scopeOrg(),"leave_applied","leave",lv.reason); setMsg("Leave request saved (pending)."); load(); }

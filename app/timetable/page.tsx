@@ -4,7 +4,7 @@ const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 export default function Timetable(){
  const {profile,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [f,setF]=useState<any>({class_id:"",subject_id:"",teacher_id:"",room_id:"",day_of_week:1,period:1,start_time:"08:00",end_time:"08:45"}); const [msg,setMsg]=useState("");
  const dowToday=new Date().getDay()||7;
- const load=()=>fetchAll(scopeOrg(),ownerId()).then(setD); useEffect(()=>{if(profile)load()},[profile]);
+ const load=()=>fetchAll(scopeOrg(),ownerId(),profile).then(setD); useEffect(()=>{if(profile)load()},[profile]);
  function clashes(candidate:any){ const out:string[]=[]; for(const s of d.slots){ if(s.day_of_week!==Number(candidate.day_of_week)) continue;
    if(candidate.class_id&&s.class_id===candidate.class_id&&s.period===Number(candidate.period)) out.push(`Class clash: ${className(d.classes,s.class_id)} already has a lecture period ${candidate.period} on ${DAYS[candidate.day_of_week-1]}.`);
    if(candidate.teacher_id&&s.teacher_id===candidate.teacher_id&&s.period===Number(candidate.period)) out.push(`Teacher clash: this teacher already teaches period ${candidate.period} on ${DAYS[candidate.day_of_week-1]}.`);

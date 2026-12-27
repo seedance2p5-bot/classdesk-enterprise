@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react"; import Link from "next/link"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp } from "@/lib/store"; import { fetchAll, className } from "@/lib/data";
 export default function Exam(){
- const {profile,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); useEffect(()=>{ if(profile) fetchAll(scopeOrg(),ownerId()).then(setD); },[profile]);
+ const {profile,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); useEffect(()=>{ if(profile) fetchAll(scopeOrg(),ownerId(),profile).then(setD); },[profile]);
  if(!d) return <Gate><Shell title="Exams"><p className="muted">Loading…</p></Shell></Gate>;
  const upcoming=d.tests.filter((t:any)=>t.status==="scheduled").sort((a:any,b:any)=>String(a.test_date)<String(b.test_date)?-1:1);
  const byDate:Record<string,any[]>={}; upcoming.forEach((t:any)=>{const k=String(t.test_date||"").slice(0,10); (byDate[k]=byDate[k]||[]).push(t);});

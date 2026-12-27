@@ -3,7 +3,7 @@ import { useEffect, useState } from "react"; import Link from "next/link"; impor
 export default function Heart(){
  const {id}=useParams() as any; const {profile,org,scopeOrg,ownerId}=useApp(); const [d,setD]=useState<any>(null); const [tab,setTab]=useState("overview"); const [msg,setMsg]=useState(""); const [diaryBody,setDiaryBody]=useState(""); const [newClass,setNewClass]=useState(""); const [qr,setQr]=useState("");
  const [allAtt,setAllAtt]=useState<any[]>([]); useEffect(()=>{ supabase.from("attendance").select("*").eq("student_id",id).order("date").then(({data})=>setAllAtt(data||[])); },[id]);
- const load=()=>fetchAll(scopeOrg(),ownerId()).then(async x=>{ setD(x); const link=x.plinks.find((p:any)=>p.student_id===id); if(link?.enabled){ const url=`${location.origin}/p/${link.token}`; setQr(await QRCode.toDataURL(url,{width:220})); }});
+ const load=()=>fetchAll(scopeOrg(),ownerId(),profile).then(async x=>{ setD(x); const link=x.plinks.find((p:any)=>p.student_id===id); if(link?.enabled){ const url=`${location.origin}/p/${link.token}`; setQr(await QRCode.toDataURL(url,{width:220})); }});
  useEffect(()=>{if(profile)load()},[profile]);
  if(!d) return <Gate><Shell title="Student"><p className="muted">Loading…</p></Shell></Gate>;
  const s=d.students.find((x:any)=>x.id===id); if(!s) return <Gate><Shell title="Student"><div className="card"><p>Student not found in this organisation.</p><Link href="/students">Back to students</Link></div></Shell></Gate>;

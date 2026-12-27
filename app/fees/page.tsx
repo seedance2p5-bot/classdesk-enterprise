@@ -1,38 +1,123 @@
 "use client";
-import { useEffect, useState } from "react"; import Link from "next/link"; import Gate from "@/components/Gate"; import Shell from "@/components/Shell"; import { useApp, audit } from "@/lib/store"; import { fetchAll, className, fmtRs } from "@/lib/data"; import { supabase } from "@/lib/supabase"; import { waLink, fillTemplate } from "@/lib/whatsapp"; import { Wallet, Receipt, CircleCheck, CircleAlert, Printer, MessageCircle, Bell, CalendarDays, Users } from "lucide-react";
-export default function Fees(){
- const {profile,org,scopeOrg,ownerId,refreshOrg}=useApp(); const [d,setD]=useState<any>(null); const [f,setF]=useState<any>({student_id:"",amount:"",kind:"monthly",month_label:"",note:""}); const [msg,setMsg]=useState(""); const [err,setErr]=useState(""); const [receipt,setReceipt]=useState<any>(null);
- const load=()=>fetchAll(scopeOrg(),ownerId(),profile).then(x=>{setD(x); if(x.students[0]&&!f.student_id) setF({...f,student_id:x.students[0].id});});
- useEffect(()=>{ if(profile){ if(!f.month_label) setF((prev:any)=>({...prev,month_label:new Date().toISOString().slice(0,7)})); load(); } },[profile]);
- async function collect(e:any){ e.preventDefault(); setErr(""); const no="R-"+Date.now().toString().slice(-6); const {data,error}=await supabase.from("fee_transactions").insert({organization_id:scopeOrg(),owner_id:ownerId(),student_id:f.student_id,amount:Number(f.amount),kind:f.kind,month_label:f.month_label,receipt_no:no,received_by:profile?.id,note:f.note}).select().single(); if(error){setErr(error.message);return;} await audit(profile,scopeOrg(),"fee_collected","fee",`${no} Rs ${f.amount}`); setReceipt({...data,student:d.students.find((s:any)=>s.id===f.student_id)}); setMsg("Fee saved. Receipt below — print it."); load(); }
- async function toggleReminders(v:boolean){ if(org) await supabase.from("organizations").update({fee_reminders_on:v}).eq("id",org.id); await refreshOrg(); setMsg(v?"Fee reminders ON.":"Fee reminders OFF — no reminder buttons will show."); }
- if(!d) return <Gate><Shell title="Fees"><div className="grid g3"><div className="skel" style={{height:104}}/><div className="skel" style={{height:104}}/><div className="skel" style={{height:104}}/></div><div className="skel" style={{height:220,marginTop:16}}/></Shell></Gate>;
- const today=new Date().toISOString().slice(0,10); const tSum=d.fees.filter((x:any)=>String(x.created_at).slice(0,10)===today).reduce((a:any,x:any)=>a+Number(x.amount),0); const mSum=d.fees.filter((x:any)=>String(x.created_at).slice(0,7)===today.slice(0,7)).reduce((a:any,x:any)=>a+Number(x.amount),0);
- const dueFor=(s:any)=>{ const paid=d.fees.filter((x:any)=>x.student_id===s.id&&String(x.month_label).startsWith(today.slice(0,7))).reduce((a:any,x:any)=>a+Number(x.amount),0); const due=Number(s.monthly_fee||0)*(1-Number(s.discount_pct||0)/100); return Math.max(0,due-paid); };
- const kindLabel:any={monthly:"Monthly fee",partial:"Partial payment",installment:"Installment",upfront:"X-month upfront"};
- const dueList=d.students.filter((s:any)=>dueFor(s)>0); const dueTotal=dueList.reduce((a:number,s:any)=>a+dueFor(s),0);
- return <Gate roles={["principal","accountant","reception","solo_teacher","teacher","class_incharge"]}><Shell title="Fees" sub="Partial, installments, monthly or months upfront. Receipt every time.">
-  <div className="hero" style={{marginBottom:18}}><div className="hero-stats">
-   <div className="hs"><div className="hs-label"><CalendarDays size={14}/> Today</div><div className="hs-num">{fmtRs(tSum)}</div><div className="hs-sub">collected today</div></div>
-   <div className="hs"><div className="hs-label"><Wallet size={14}/> This month</div><div className="hs-num">{fmtRs(mSum)}</div><div className="hs-sub">{today.slice(0,7)}</div></div>
-   <div className="hs"><div className="hs-label"><Users size={14}/> Due now</div><div className="hs-num">{fmtRs(dueTotal)}</div><div className="hs-sub">{dueList.length} student(s) pending</div></div>
-  </div></div>
-  {msg?<div className="msgbar"><CircleCheck size={18}/><span>{msg}</span></div>:null}
-  {err?<div className="msgbar err"><CircleAlert size={18}/><span>{err}</span></div>:null}
-  <div className="card lift"><div className="between"><span className="card-title" style={{margin:0}}><Bell size={19}/> Fee reminders (org)</span><span className="row"><button className={org?.fee_reminders_on?"btn small":"btn small ghost"} onClick={()=>toggleReminders(true)}>ON</button><button className={!org?.fee_reminders_on?"btn small danger":"btn small ghost"} onClick={()=>toggleReminders(false)}>OFF</button></span></div>
-  <p className="small muted" style={{marginTop:6}}>When ON, every due student below gets a one-tap WhatsApp reminder with the exact amount and month.</p></div>
-  <form className="card lift" onSubmit={collect} style={{marginTop:16}}><div className="card-title"><Receipt size={19}/> Take fee</div><div className="grid g3">
-   <div><label>Student</label><select className="inp" value={f.student_id} onChange={e=>setF({...f,student_id:e.target.value})}>{d.students.map((s:any)=><option key={s.id} value={s.id}>{s.full_name} — {className(d.classes,s.class_id)}</option>)}</select></div>
-   <div><label>Type</label><select className="inp" value={f.kind} onChange={e=>setF({...f,kind:e.target.value})}>{Object.entries(kindLabel).map(([k,v]:any)=><option key={k} value={k}>{v}</option>)}</select></div>
-   <div><label>Amount (Rs)</label><input className="inp" type="number" min="1" required value={f.amount} onChange={e=>setF({...f,amount:e.target.value})}/></div>
-   <div><label>Month</label><input className="inp" type="month" value={f.month_label} onChange={e=>setF({...f,month_label:e.target.value})}/></div>
-   <div><label>Note (optional)</label><input className="inp" value={f.note} onChange={e=>setF({...f,note:e.target.value})}/></div></div>
-   <button className="btn" style={{marginTop:12}}><Receipt size={16}/> Collect & give receipt</button></form>
-  {receipt?<div className="card" style={{marginTop:16,maxWidth:560,borderTop:"5px solid var(--gold)"}}><div className="between"><b>{org?.name}</b><span className="badge gold num">Receipt {receipt.receipt_no}</span></div><p className="small">Received Rs {receipt.amount} from <b>{receipt.student?.full_name}</b> ({receipt.kind}, {receipt.month_label}).<br/>{org?.receipt_footer||""}</p><button className="btn small noprint" onClick={()=>window.print()}><Printer size={15}/> Print receipt</button></div>:null}
-  <div className="sec-head"><span className="sec-ico"><Wallet size={19}/></span><h2>Due this month</h2><span className="sp"/><span className="badge warn num">{dueList.length} pending · {fmtRs(dueTotal)}</span></div>
-  {dueList.length?<div className="card">{dueList.map((s:any)=><div key={s.id} className="row-item"><span><Link className="linkname" href={`/students/${s.id}`}>{s.full_name}</Link> <span className="muted small">{className(d.classes,s.class_id)}</span></span><span className="row"><span className="badge warn num">{fmtRs(dueFor(s))} due</span>{org?.fee_reminders_on&&s.parent_whatsapp?<a className="btn small gold" target="_blank" rel="noreferrer" href={waLink(s.parent_whatsapp,fillTemplate("Assalam-o-Alaikum, {parent}. Fee Rs {amount} for {student} ({month}) is due. Please deposit. — {org}",{parent:s.parent_name||"",amount:String(dueFor(s)),student:s.full_name,month:today.slice(0,7),org:org?.name||""}))}><MessageCircle size={14}/> Remind</a>:org?.fee_reminders_on?<span className="badge warn">No number</span>:""}{!org?.fee_reminders_on?<span className="small muted">(reminders OFF)</span>:""}</span></div>)}</div>
-  :<div className="empty"><span className="e-ico"><CircleCheck size={26}/></span><b>Nothing due</b>Every student has paid this month. Well done.</div>}
-  <div className="sec-head"><span className="sec-ico gold"><Receipt size={19}/></span><h2>Recent collections</h2></div>
-  <div className="card" style={{overflowX:"auto",padding:6}}><table className="responsive"><thead><tr><th>Receipt</th><th>Student</th><th>Type</th><th>Month</th><th>Amount</th><th>Date</th></tr></thead><tbody>{d.fees.slice(0,30).map((x:any)=><tr key={x.id}><td data-label="Receipt" className="num">{x.receipt_no}</td><td data-label="Student">{d.students.find((s:any)=>s.id===x.student_id)?<Link className="linkname" href={`/students/${x.student_id}`}>{d.students.find((s:any)=>s.id===x.student_id)?.full_name}</Link>:"—"}</td><td data-label="Type"><span className="badge">{x.kind}</span></td><td data-label="Month" className="num">{x.month_label}</td><td data-label="Amount" className="num"><b>{fmtRs(x.amount)}</b></td><td data-label="Date" className="num">{String(x.created_at).slice(0,10)}</td></tr>)}</tbody></table>{!d.fees.length?<div className="empty" style={{border:0,padding:"18px 10px"}}><b>No collections yet</b></div>:null}</div>
- </Shell></Gate>;
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import Gate from "@/components/Gate";
+import Shell from "@/components/Shell";
+import { useApp, audit } from "@/lib/store";
+import { fetchAll, className, fmtRs } from "@/lib/data";
+import { supabase } from "@/lib/supabase";
+import { waLink, fillTemplate } from "@/lib/whatsapp";
+import { Modal, Field, ChipSelect, PageHeader, AddBtn, FAB, EmptyState, SkeletonCards, SkeletonHero, Avatar, useToast } from "@/components/ui";
+import { Wallet, Receipt, Printer, MessageCircle, Bell, CalendarDays, Users, CircleCheck, CircleAlert, HandCoins } from "lucide-react";
+
+const KIND_LABEL: Record<string, string> = { monthly: "Monthly fee", partial: "Partial payment", installment: "Installment", upfront: "X-month upfront" };
+
+export default function Fees() {
+  const { profile, org, scopeOrg, ownerId, refreshOrg, canWrite } = useApp();
+  const toast = useToast();
+  const [d, setD] = useState<any>(null);
+  const [f, setF] = useState<any>({ student_id: "", amount: "", kind: "monthly", month_label: "", note: "" });
+  const [receipt, setReceipt] = useState<any>(null);
+  const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false); const [ferr, setFerr] = useState("");
+
+  const load = () => fetchAll(scopeOrg(), ownerId(), profile).then((x) => { setD(x); if (x.students[0] && !f.student_id) setF((p: any) => ({ ...p, student_id: x.students[0].id })); });
+  useEffect(() => { if (profile) { if (!f.month_label) setF((p: any) => ({ ...p, month_label: new Date().toISOString().slice(0, 7) })); load(); } }, [profile]); // eslint-disable-line
+
+  async function collect(e: any) {
+    e.preventDefault(); setFerr("");
+    if (!f.student_id) { setFerr("Choose a student first."); return; }
+    if (!Number(f.amount) || Number(f.amount) <= 0) { setFerr("Enter an amount greater than zero."); return; }
+    setBusy(true);
+    const no = "R-" + Date.now().toString().slice(-6);
+    const { data, error } = await supabase.from("fee_transactions").insert({ organization_id: scopeOrg(), owner_id: ownerId(), student_id: f.student_id, amount: Number(f.amount), kind: f.kind, month_label: f.month_label, receipt_no: no, received_by: profile?.id, note: f.note }).select().single();
+    setBusy(false);
+    if (error) { setFerr(error.message); toast.error("Could not save fee", error.message); return; }
+    await audit(profile, scopeOrg(), "fee_collected", "fee", `${no} Rs ${f.amount}`);
+    const stu = d.students.find((s: any) => s.id === f.student_id);
+    setReceipt({ ...data, student: stu });
+    toast.success("Fee collected", `${fmtRs(data.amount)} · ${stu?.full_name || ""} · ${no}`);
+    setF({ ...f, amount: "", note: "" }); setOpen(false); load();
+  }
+  async function toggleReminders(v: boolean) {
+    if (org) await supabase.from("organizations").update({ fee_reminders_on: v }).eq("id", org.id);
+    await refreshOrg();
+    toast.success(v ? "Fee reminders ON" : "Fee reminders OFF", v ? "Due students get one-tap WhatsApp reminders." : "Reminder buttons are hidden.");
+  }
+
+  if (!d) return <Gate roles={["principal", "accountant", "reception", "solo_teacher", "teacher", "class_incharge"]}><Shell title="Fees"><SkeletonHero /><SkeletonCards count={4} /></Shell></Gate>;
+  const today = new Date().toISOString().slice(0, 10);
+  const tSum = d.fees.filter((x: any) => String(x.created_at).slice(0, 10) === today).reduce((a: any, x: any) => a + Number(x.amount), 0);
+  const mSum = d.fees.filter((x: any) => String(x.created_at).slice(0, 7) === today.slice(0, 7)).reduce((a: any, x: any) => a + Number(x.amount), 0);
+  const dueFor = (s: any) => { const paid = d.fees.filter((x: any) => x.student_id === s.id && String(x.month_label).startsWith(today.slice(0, 7))).reduce((a: any, x: any) => a + Number(x.amount), 0); const due = Number(s.monthly_fee || 0) * (1 - Number(s.discount_pct || 0) / 100); return Math.max(0, due - paid); };
+  const dueList = d.students.filter((s: any) => dueFor(s) > 0);
+  const dueTotal = dueList.reduce((a: number, s: any) => a + dueFor(s), 0);
+  const selStu = d.students.find((s: any) => s.id === f.student_id);
+  const openCollect = () => { setFerr(""); setOpen(true); };
+
+  return <Gate roles={["principal", "accountant", "reception", "solo_teacher", "teacher", "class_incharge"]}><Shell title="Fees" sub="Partial, installments, monthly or months upfront. Receipt every time.">
+    <PageHeader icon={Wallet} title="Fees" sub="Collect monthly fees, partials and installments — a numbered receipt every time."
+      stats={[
+        { icon: CalendarDays, label: "Today", value: fmtRs(tSum), sub: "collected today" },
+        { icon: Wallet, label: "This month", value: fmtRs(mSum), sub: today.slice(0, 7) },
+        { icon: Users, label: "Due now", value: fmtRs(dueTotal), sub: `${dueList.length} student(s) pending` },
+      ]}
+      actions={canWrite ? <AddBtn onClick={openCollect}>Take fee</AddBtn> : null} />
+
+    <div className="card lift"><div className="between" style={{ flexWrap: "wrap", gap: 10 }}>
+      <span className="card-title" style={{ margin: 0 }}><Bell size={19} /> Fee reminders (org)</span>
+      <ChipSelect value={org?.fee_reminders_on ? "on" : "off"} onChange={(v) => toggleReminders(v === "on")} ariaLabel="Fee reminders" options={[{ value: "on", label: "ON" }, { value: "off", label: "OFF" }]} />
+    </div>
+    <p className="small muted" style={{ marginTop: 6 }}>When ON, every due student below gets a one-tap WhatsApp reminder with the exact amount and month.</p></div>
+
+    {receipt ? <div className="card ui-in" style={{ marginTop: 16, maxWidth: 560, borderTop: "5px solid var(--gold)" }}>
+      <div className="between"><b>{org?.name}</b><span className="badge gold num">Receipt {receipt.receipt_no}</span></div>
+      <p className="small">Received Rs {receipt.amount} from <b>{receipt.student?.full_name}</b> ({receipt.kind}, {receipt.month_label}).<br />{org?.receipt_footer || ""}</p>
+      <button className="btn small noprint" onClick={() => window.print()}><Printer size={15} /> Print receipt</button>
+    </div> : null}
+
+    <div className="sec-head"><span className="sec-ico"><Wallet size={19} /></span><h2 style={{ margin: 0 }}>Due this month</h2><span className="sp" /><span className="badge warn num">{dueList.length} pending · {fmtRs(dueTotal)}</span></div>
+    {!dueList.length ? <EmptyState icon={CircleCheck} title="Nothing due" text="Every student has paid this month. Well done." />
+      : <div className="grid g3">
+        {dueList.map((s: any, i: number) => (
+          <div key={s.id} className="entity-card ui-in" style={{ animationDelay: `${Math.min(i * 45, 400)}ms` }}>
+            <Avatar name={s.full_name} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <Link className="ec-title" href={`/students/${s.id}`}>{s.full_name}</Link>
+              <span className="ec-meta">{className(d.classes, s.class_id)}</span>
+              <span className="ec-badges"><span className="badge warn num">{fmtRs(dueFor(s))} due</span>{org?.fee_reminders_on && !s.parent_whatsapp ? <span className="badge warn">No number</span> : null}{!org?.fee_reminders_on ? <span className="small muted">reminders OFF</span> : null}</span>
+            </span>
+            {canWrite && org?.fee_reminders_on && s.parent_whatsapp ? <a className="btn small gold" target="_blank" rel="noreferrer" href={waLink(s.parent_whatsapp, fillTemplate("Assalam-o-Alaikum, {parent}. Fee Rs {amount} for {student} ({month}) is due. Please deposit. — {org}", { parent: s.parent_name || "", amount: String(dueFor(s)), student: s.full_name, month: today.slice(0, 7), org: org?.name || "" }))}><MessageCircle size={14} /> Remind</a> : null}
+          </div>
+        ))}
+      </div>}
+
+    <div className="sec-head"><span className="sec-ico gold"><Receipt size={19} /></span><h2 style={{ margin: 0 }}>Recent collections</h2></div>
+    <div className="card" style={{ overflowX: "auto", padding: 6 }}>
+      <table className="responsive"><thead><tr><th>Receipt</th><th>Student</th><th>Type</th><th>Month</th><th>Amount</th><th>Date</th></tr></thead><tbody>
+        {d.fees.slice(0, 30).map((x: any) => <tr key={x.id}><td data-label="Receipt" className="num">{x.receipt_no}</td><td data-label="Student">{d.students.find((s: any) => s.id === x.student_id) ? <Link className="linkname" href={`/students/${x.student_id}`}>{d.students.find((s: any) => s.id === x.student_id)?.full_name}</Link> : "—"}</td><td data-label="Type"><span className="badge">{x.kind}</span></td><td data-label="Month" className="num">{x.month_label}</td><td data-label="Amount" className="num"><b>{fmtRs(x.amount)}</b></td><td data-label="Date" className="num">{String(x.created_at).slice(0, 10)}</td></tr>)}
+      </tbody></table>
+      {!d.fees.length ? <div className="empty" style={{ border: 0, padding: "18px 10px" }}><b>No collections yet</b></div> : null}
+    </div>
+
+    {canWrite ? <FAB onClick={openCollect} label="Take fee" icon={HandCoins} /> : null}
+
+    <Modal open={open} onClose={() => setOpen(false)} title="Take fee" sub="A numbered receipt is created instantly." icon={Receipt} locked={busy}
+      footer={<><button className="btn ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={collect} disabled={busy}><Receipt size={17} />{busy ? "Saving…" : "Collect & receipt"}</button></>}>
+      {ferr ? <div className="msgbar err"><CircleAlert size={17} /><span>{ferr}</span></div> : null}
+      <form onSubmit={collect}>
+        <Field label="Student" icon={Users} required hint={selStu ? `${className(d.classes, selStu.class_id)} · monthly ${fmtRs(selStu.monthly_fee)} · due this month ${fmtRs(dueFor(selStu))}` : undefined}>
+          <select className="inp" required value={f.student_id} onChange={(e) => setF({ ...f, student_id: e.target.value })}>{d.students.map((s: any) => <option key={s.id} value={s.id}>{s.full_name} — {className(d.classes, s.class_id)}</option>)}</select>
+        </Field>
+        <Field label="Type" icon={Wallet}>
+          <ChipSelect value={f.kind} onChange={(v) => setF({ ...f, kind: v })} options={Object.entries(KIND_LABEL).map(([k, v]) => ({ value: k, label: v }))} />
+        </Field>
+        <div className="grid g2" style={{ gap: 12 }}>
+          <Field label="Amount (Rs)" icon={HandCoins} required><input className="inp" type="number" min="1" required autoFocus value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="e.g. 7500" /></Field>
+          <Field label="Month"><input className="inp" type="month" value={f.month_label} onChange={(e) => setF({ ...f, month_label: e.target.value })} /></Field>
+        </div>
+        <Field label="Note (optional)"><input className="inp" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. paid via bank transfer" /></Field>
+        <button type="submit" style={{ display: "none" }} aria-hidden="true" tabIndex={-1} />
+      </form>
+    </Modal>
+  </Shell></Gate>;
 }

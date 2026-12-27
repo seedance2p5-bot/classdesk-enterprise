@@ -65,3 +65,6 @@ Real `signInWithPassword` calls against production Supabase Auth (`adxvrmybjeqmj
 - Fresh run on v3.2.0 production: 56/56 HTTP 200 (0 rate-limits), detail='resume-verify'.
 - JWT portal checks (sign-in -> GET /rest/v1/profiles with issued token, all HTTP 200, correct role/org): abdullah@=super_admin, dgm@=sub_super_admin, principal.college@=principal/college org, accountant.college@=accountant/college org, t.maths@=teacher/college org, teacher2@=teacher/second org, solo@=solo_teacher.
 - Post-deploy v3.2.1 (dpl_BX8eqY8YJtCEYnj1fMr8a2jwGEt2 READY): 56/56 HTTP 200 after throttled retry of 22 first-pass 429s (0 credential failures), detail='post-v321'. Tokens purged after each harvest.
+
+## Post-v3.3.0 run (2026-12-27)
+- Production dpl_4QSXvnTaXvNbY7FdsmUJJMZzgsfk READY (merge e9ab8a8). Fresh sign-ins: 56/56 HTTP 200 (13 first-pass 429s passed throttled retry; 0 credential failures), detail='post-v33'. Portal spot-checks: t.maths@=teacher/college org, teacher2@=teacher/second org (JWT->profile HTTP 200). Tokens purged after harvest.

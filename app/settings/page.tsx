@@ -9,14 +9,14 @@ import { supabase } from "@/lib/supabase";
 import { classSuffix } from "@/lib/flex";
 import { addDemoData, removeDemoData, demoStudentCount } from "@/lib/demo";
 import { Modal, Confirm, Field, PageHeader, AddBtn, FAB, EmptyState, SkeletonCards, SkeletonHero, useToast } from "@/components/ui";
-import { Building2, School, BookOpen, LayoutGrid, CircleCheck, UserRound, SquarePlus, Printer, CalendarCheck2, CalendarRange, Award, Receipt, Database, FileSpreadsheet, NotebookPen, Sparkles, ShieldCheck, CircleAlert, Users } from "lucide-react";
+import { Building2, School, BookOpen, LayoutGrid, CircleCheck, UserRound, SquarePlus, Printer, CalendarCheck2, CalendarRange, Award, Receipt, Database, FileSpreadsheet, NotebookPen, Sparkles, ShieldCheck, CircleAlert, Users, PencilLine } from "lucide-react";
 
 export default function Settings() {
   const { profile, org, scopeOrg, ownerId, refreshOrg, canWrite } = useApp();
   const toast = useToast();
   const [d, setD] = useState<any>(null);
   const [orgF, setOrgF] = useState<any>({ name: "", city: "", receipt_footer: "" });
-  const [subjOpen, setSubjOpen] = useState(false); const [roomOpen, setRoomOpen] = useState(false); const [diaryOpen, setDiaryOpen] = useState(false);
+  const [orgOpen, setOrgOpen] = useState(false); const [subjOpen, setSubjOpen] = useState(false); const [roomOpen, setRoomOpen] = useState(false); const [diaryOpen, setDiaryOpen] = useState(false);
   const [busy, setBusy] = useState(false); const [serr, setSerr] = useState(""); const [rerr, setRerr] = useState(""); const [derr, setDerr] = useState("");
   const [subj, setSubj] = useState(""); const [room, setRoom] = useState<any>({ name: "", capacity: 30 });
   const [diary, setDiary] = useState<any>({ class_id: "", title: "", body: "" });
@@ -30,7 +30,7 @@ export default function Settings() {
     setBusy(false);
     if (error) { toast.error("Could not save organisation", error.message); return; }
     await audit(profile, org.id, "org_settings_changed", "organization", orgF.name);
-    toast.success("Organisation settings saved", "Receipt footer updated everywhere.");
+    toast.success("Organisation settings saved", "Receipt footer updated everywhere."); setOrgOpen(false);
     refreshOrg();
   }
   async function addSubj(e: any) {
@@ -75,13 +75,14 @@ export default function Settings() {
         { icon: UserRound, label: "Students", value: d.students.length, sub: "records" },
       ]} />
 
-    {org ? <form className="card lift" onSubmit={saveOrg}><div className="card-title"><Building2 size={19} /> Organisation profile</div>
-      <div className="grid g2">
-        <Field label="Name"><input className="inp" value={orgF.name} onChange={(e) => setOrgF({ ...orgF, name: e.target.value })} /></Field>
-        <Field label="City"><input className="inp" value={orgF.city} onChange={(e) => setOrgF({ ...orgF, city: e.target.value })} /></Field>
+    {org ? <div className="card lift"><div className="between"><span className="card-title" style={{ margin: 0 }}><Building2 size={19} /> Organisation profile</span>
+      {canWrite ? <button className="btn small gold add-btn noprint" onClick={() => setOrgOpen(true)}><PencilLine size={15} /> Edit profile</button> : null}</div>
+      <div className="grid g2" style={{ marginTop: 12 }}>
+        <div><div className="small muted">Name</div><b>{org.name}</b></div>
+        <div><div className="small muted">City</div><b>{org.city || "—"}</b></div>
       </div>
-      <Field label="Receipt footer" hint="Printed at the bottom of every fee receipt."><input className="inp" value={orgF.receipt_footer} onChange={(e) => setOrgF({ ...orgF, receipt_footer: e.target.value })} /></Field>
-      <button className="btn" disabled={busy} style={{ marginTop: 4 }}><CircleCheck size={16} />{busy ? "Saving…" : "Save organisation"}</button></form>
+      <div style={{ marginTop: 8 }}><div className="small muted">Receipt footer</div><span className="small">{org.receipt_footer || "—"}</span></div>
+    </div>
     : <div className="msgbar info"><UserRound size={18} /><span>Solo teacher: you have no organisation. Your own students/tests/fees are private to you.</span></div>}
 
     <div className="grid g2" style={{ marginTop: 16, alignItems: "start" }}>
@@ -154,7 +155,19 @@ export default function Settings() {
         <button type="submit" style={{ display: "none" }} aria-hidden="true" tabIndex={-1} />
       </form>
     </Modal>
-  </Shell></Gate>;
+  
+    <Modal open={orgOpen} onClose={() => setOrgOpen(false)} title="Edit organisation profile" icon={Building2} locked={busy}
+      footer={<><button className="btn ghost" onClick={() => setOrgOpen(false)} disabled={busy}>Cancel</button><span style={{ flex: 1 }} /><button className="btn gold" onClick={saveOrg} disabled={busy}><CircleCheck size={17} />{busy ? "Saving…" : "Save profile"}</button></>}>
+      <form onSubmit={saveOrg}>
+        <div className="grid g2" style={{ gap: 12 }}>
+          <Field label="Name" icon={Building2} required><input className="inp" required autoFocus value={orgF.name} onChange={(e) => setOrgF({ ...orgF, name: e.target.value })} /></Field>
+          <Field label="City"><input className="inp" value={orgF.city} onChange={(e) => setOrgF({ ...orgF, city: e.target.value })} /></Field>
+        </div>
+        <Field label="Receipt footer" hint="Printed at the bottom of every fee receipt."><input className="inp" value={orgF.receipt_footer} onChange={(e) => setOrgF({ ...orgF, receipt_footer: e.target.value })} /></Field>
+        <button type="submit" style={{ display: "none" }} aria-hidden="true" tabIndex={-1} />
+      </form>
+    </Modal>
+</Shell></Gate>;
 }
 
 function DemoDataCard() {

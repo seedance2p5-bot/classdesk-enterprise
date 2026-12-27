@@ -90,3 +90,9 @@ Real `signInWithPassword` calls against production Supabase Auth (`adxvrmybjeqmj
 - Method: pg_net password-grant sign-ins (batches of 14) for all 56 `@classdesk.test` accounts.
 - Result: **56/56 HTTP 200**. Tokens purged; proof table dropped.
 - Integrity: perm_grants role rows = 340; students = 577; SAMPLE-prefixed student names = 0; demo orgs flagged = 3.
+
+## v3.10.0 — post-deploy login proof (2026-12-27)
+- Method: pg_net password-grant sign-ins (batches of 14, offsets 0/14/28/42) for all 56 `@classdesk.test` accounts against production Auth, after deployment `dpl_9DWm8JyNmeJsmAvR2STxQH1dZrbA` READY/PROMOTED at classdesk-enterprise.vercel.app.
+- Result: **56/56 HTTP 200** (14/14 per batch, zero rate-limits). Tokens purged from net._http_response.
+- New-teacher proof (same release): principal created a mobile-only teacher via the `create-teacher` Edge Function (HTTP 200, temp password returned) → teacher password-grant login 200 → own-period attendance insert 201 → other-class insert 403 (RLS 42501) → attendance request 201 → anon mobile lookup 200 → in-charge apply 201 → in-charge approval proven under UPDATE RLS (teacher self-approve blocked). Full table in SCENARIOS.md.
+- Integrity: perm_grants role rows = 340; students = 577; SAMPLE-prefixed names = 0; demo orgs flagged = 3; attendance_requests cleaned to 0 after proof.

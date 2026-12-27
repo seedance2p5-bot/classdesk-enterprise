@@ -2,7 +2,7 @@
 
 ## Live now
 - **Permanent production link: https://classdesk-enterprise.vercel.app** (auto-deploys on merge to main).
-- **v3.2 (current): AUTH FIXED + full redesign.** If a login ever fails again, first tap a one-tap chip on the login page (fills email+password for you). Full machine proof: AUTH_PROOF.md (56/56 live sign-ins PASS).
+- **v3.2 (current): AUTH FIXED + full redesign.** If a login ever fails again, first tap a one-tap chip on the login page (fills email+password for you). Full machine proof: AUTH_PROOF.md (56/56 live sign-ins PASS — re-verified post-deploy on v3.2).
 
 ## TEST logins — password for ALL: Test@1234 (or tap the chips on the login page)
 ### Owners

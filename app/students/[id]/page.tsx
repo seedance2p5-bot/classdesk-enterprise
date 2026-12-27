@@ -20,7 +20,7 @@ const ATT_LABEL: Record<string, string> = { present: "Present", absent: "Absent"
 
 export default function Heart() {
   const { id } = useParams() as any;
-  const { profile, org, scopeOrg, ownerId, canWrite } = useApp();
+  const { profile, org, scopeOrg, ownerId, canWrite, can } = useApp(); const feesView = can("fees", "view");
   const toast = useToast();
   const [d, setD] = useState<any>(null);
   const [tab, setTab] = useState("overview");
@@ -160,7 +160,7 @@ export default function Heart() {
     { key: "overview", label: "Overview", icon: UserRound },
     { key: "attendance", label: "Attendance", icon: CalendarCheck2, count: allAtt.length },
     { key: "tests", label: "Tests & Marks", icon: ClipboardList, count: myTests.length },
-    { key: "fees", label: "Fees", icon: Wallet, count: myFees.length },
+    ...(feesView ? [{ key: "fees", label: "Fees", icon: Wallet, count: myFees.length }] : []),
     { key: "diary", label: "Diary & Notes", icon: NotebookPen, count: diaryMine.length },
     { key: "link", label: "Parent Link", icon: Link2 },
     { key: "history", label: "History", icon: History, count: hist.length },
@@ -186,7 +186,7 @@ export default function Heart() {
       <div className="ph-stats" style={{ marginTop: 14 }}>
         <div className="ph-stat"><span className="ph-stat-label"><CalendarCheck2 size={13} /> Attendance</span><span className="ph-stat-value num">{pct}%</span><span className="ph-stat-sub">holidays excluded</span></div>
         <div className="ph-stat"><span className="ph-stat-label"><ClipboardList size={13} /> Avg marks</span><span className="ph-stat-value num">{avg !== null ? `${Math.round(avg)}%` : "—"}</span><span className="ph-stat-sub">{passed}/{myTests.length} passed</span></div>
-        <div className="ph-stat"><span className="ph-stat-label"><Wallet size={13} /> Fee status</span><span className="ph-stat-value num" style={{ fontSize: 19, paddingTop: 5 }}>{dueNow <= 0 ? "Paid" : fmtRs(dueNow) + " due"}</span><span className="ph-stat-sub">{monthKey} · due {fmtRs(dueMonthly)}</span></div>
+{feesView ? <div className="ph-stat"><span className="ph-stat-label"><Wallet size={13} /> Fee status</span><span className="ph-stat-value num" style={{ fontSize: 19, paddingTop: 5 }}>{dueNow <= 0 ? "Paid" : fmtRs(dueNow) + " due"}</span><span className="ph-stat-sub">{monthKey} · due {fmtRs(dueMonthly)}</span></div> : null}
         <div className="ph-stat"><span className="ph-stat-label"><Crown size={13} /> Class rank</span><span className="ph-stat-value num">{rank ? `#${rank}` : "—"}</span><span className="ph-stat-sub">of {ranked} ranked</span></div>
       </div>
       <div className="row" style={{ marginTop: 12, flexWrap: "wrap" }}>
@@ -255,7 +255,7 @@ export default function Heart() {
       <div style={{ marginTop: 12 }}><Link className="btn small ghost" href="/results"><ClipboardList size={15} /> Open result cards</Link> <Link className="btn small ghost" href="/tests"><DoorOpen size={15} /> Open tests</Link></div>
     </div> : null}
 
-    {tab === "fees" ? <div>
+    {tab === "fees" && feesView ? <div>
       <div className="card lift" style={{ marginBottom: 16 }}><div className="between"><span className="card-title" style={{ margin: 0 }}><Wallet size={19} /> This month ({monthKey})</span>
         {canWrite ? <button className="btn small gold" onClick={() => { setFerr(""); setFee({ amount: dueNow > 0 ? String(dueNow) : "", kind: "monthly", month_label: monthKey, note: "" }); setFeeOpen(true); }}><Receipt size={15} /> Take fee</button> : null}</div>
         <div className="grid g3" style={{ marginTop: 12 }}>

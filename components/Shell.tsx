@@ -1,14 +1,15 @@
 "use client";
 import Link from "next/link"; import { usePathname, useRouter } from "next/navigation"; import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/lib/store"; import { ToastProvider } from "@/components/ui"; import { supabase } from "@/lib/supabase"; import { ROLES } from "@/lib/roles";
-import { LayoutDashboard, Users, UserPlus, BriefcaseBusiness, CalendarCheck2, ClipboardList, Award, CalendarRange, GraduationCap, Wallet, ChartColumn, MessageCircle, Megaphone, BookOpen, Bus, ScrollText, Settings, ShieldCheck, Eye, Search, Bell, LogOut, PanelLeft, X, Home, MoreHorizontal, ChevronRight, RotateCcw, School, UserRound } from "lucide-react";
+import { LayoutDashboard, Users, UserPlus, BriefcaseBusiness, CalendarCheck2, ClipboardList, Award, CalendarRange, GraduationCap, Wallet, ChartColumn, MessageCircle, Megaphone, BookOpen, Bus, ScrollText, Settings, ShieldCheck, Eye, Search, Bell, LogOut, PanelLeft, X, Home, MoreHorizontal, ChevronRight, RotateCcw, School, UserRound, KeyRound, Lock } from "lucide-react";
+import { ROUTE_MODULE, moduleForPath, MODULE_MAP } from "@/lib/perms";
 
-const ICONS: Record<string, any> = { "/": LayoutDashboard, "/students": Users, "/classes": School, "/teachers": GraduationCap, "/hr": BriefcaseBusiness, "/admissions": UserPlus, "/attendance": CalendarCheck2, "/tests": ClipboardList, "/results": Award, "/timetable": CalendarRange, "/exam": GraduationCap, "/fees": Wallet, "/reports": ChartColumn, "/whatsapp": MessageCircle, "/announcements": Megaphone, "/library": BookOpen, "/transport": Bus, "/audit": ScrollText, "/settings": Settings, "/admin": ShieldCheck, "/dgm": Eye };
-const GROUPS: [string, string[]][] = [["Overview", ["/"]], ["People", ["/students", "/classes", "/teachers", "/hr", "/admissions"]], ["Studies", ["/attendance", "/tests", "/results", "/timetable", "/exam"]], ["Money", ["/fees", "/reports"]], ["Communication", ["/whatsapp", "/announcements", "/library", "/transport"]], ["System", ["/dgm", "/audit", "/settings", "/admin"]]];
+const ICONS: Record<string, any> = { "/": LayoutDashboard, "/students": Users, "/classes": School, "/teachers": GraduationCap, "/hr": BriefcaseBusiness, "/admissions": UserPlus, "/attendance": CalendarCheck2, "/tests": ClipboardList, "/results": Award, "/timetable": CalendarRange, "/exam": GraduationCap, "/fees": Wallet, "/reports": ChartColumn, "/whatsapp": MessageCircle, "/announcements": Megaphone, "/library": BookOpen, "/transport": Bus, "/audit": ScrollText, "/settings": Settings, "/admin": ShieldCheck, "/dgm": Eye, "/permissions": KeyRound };
+const GROUPS: [string, string[]][] = [["Overview", ["/"]], ["People", ["/students", "/classes", "/teachers", "/hr", "/admissions"]], ["Studies", ["/attendance", "/tests", "/results", "/timetable", "/exam"]], ["Money", ["/fees", "/reports"]], ["Communication", ["/whatsapp", "/announcements", "/library", "/transport"]], ["System", ["/dgm", "/audit", "/settings", "/admin", "/permissions"]]];
 const DOMAIN: Record<string, string[]> = { accountant: ["/", "/students", "/classes", "/fees", "/reports", "/announcements", "/settings"], reception: ["/", "/admissions", "/students", "/classes", "/announcements", "/settings"], library: ["/", "/library", "/students", "/classes", "/teachers", "/settings"], transport: ["/", "/transport", "/students", "/classes", "/settings"], hr: ["/", "/hr", "/students", "/classes", "/teachers", "/timetable", "/reports", "/announcements", "/settings"], exam_controller: ["/", "/tests", "/results", "/exam", "/classes", "/teachers", "/settings"], teacher: ["/", "/students", "/classes", "/teachers", "/attendance", "/tests", "/results", "/timetable", "/whatsapp", "/announcements", "/settings"], solo_teacher: ["/", "/students", "/classes", "/teachers", "/attendance", "/tests", "/results", "/timetable", "/whatsapp", "/announcements", "/settings"] };
 
 export default function Shell({ children, title, sub }: { children: React.ReactNode; title: string; sub?: string }) {
-  const p = usePathname(); const r = useRouter(); const { profile, org, scopeOrg, ownerId, effectiveOrgId, setEffectiveOrgId, viewRole, setViewRole, user } = useApp();
+  const p = usePathname(); const r = useRouter(); const { profile, org, scopeOrg, ownerId, effectiveOrgId, setEffectiveOrgId, viewRole, setViewRole, user, can, permsLoaded } = useApp();
   const [camp, setCamp] = useState<string>(() => { try { return sessionStorage.getItem("cd_campus") || "all"; } catch { return "all"; } });
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem("cd_collapsed") === "1"; } catch { return false; } });
   const [orgs, setOrgs] = useState<any[]>([]);
@@ -22,8 +23,10 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
 
   const allLinks: [string, string][] = [["/", "Dashboard"], ["/students", "Students"], ["/classes", "Classes"], ["/teachers", "Teachers"], ["/attendance", "Attendance"], ["/tests", "Tests"], ["/results", "Results"], ["/fees", "Fees"], ["/timetable", "Timetable"], ["/whatsapp", "WhatsApp"], ["/announcements", "Notices"], ["/reports", "Reports"], ["/hr", "HR"], ["/admissions", "Admissions"], ["/library", "Library"], ["/transport", "Transport"], ["/exam", "Exams"], ["/audit", "Audit log"], ["/settings", "Settings"]];
   if (isSuper) allLinks.push(["/admin", "Super Admin"]);
+  if (can("permissions", "view")) allLinks.push(["/permissions", "Permissions"]);
   if (profile?.role === "sub_super_admin") allLinks.splice(1, allLinks.length - 1, ["/dgm", "DGM home"], ["/admin", "Clients & collection"]);
-  const domLinks = (!isSuper && profile?.role && DOMAIN[profile.role]) ? allLinks.filter(([h]) => DOMAIN[profile.role].includes(h)) : allLinks;
+  const domLinksRaw = (!isSuper && profile?.role && DOMAIN[profile.role]) ? allLinks.filter(([h]) => DOMAIN[profile.role].includes(h)) : allLinks;
+  const domLinks = permsLoaded ? domLinksRaw.filter(([h]) => { const m = ROUTE_MODULE[h]; return !m || can(m, "view"); }) : domLinksRaw;
   const grouped = useMemo(() => GROUPS.map(([g, hrefs]) => [g, domLinks.filter(([h]) => hrefs.includes(h))] as [string, [string, string][]]).filter(([, ls]) => ls.length), [domLinks.length, profile?.role]); // eslint-disable-line
   const initials = (profile?.full_name || "?").split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
 
@@ -71,6 +74,8 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
   const viewing = isSuper && (effectiveOrgId || viewRole);
   const viewOrgName = orgs.find((o) => o.id === effectiveOrgId)?.name || org?.name || "";
 
+  const routeMod = moduleForPath(p);
+  const blocked = !!(profile && permsLoaded && routeMod && !can(routeMod, "view"));
   if (!user) return <>{children}</>;
   return <ToastProvider><div className={`shell${collapsed ? " collapsed" : ""}`}>
     <aside className="sidebar noprint">
@@ -125,9 +130,14 @@ export default function Shell({ children, title, sub }: { children: React.ReactN
           <span className="small" style={{ color: "#8fb8aa" }}>{org?.boys_timing ? `Boys ${org.boys_timing}` : ""}{org?.girls_timing ? ` · Girls ${org.girls_timing}` : ""}</span>
         </div> : null}
       </div>
-      <main className="main" key={(effectiveOrgId || "own") + "|" + (viewRole || "real")}>{children}</main>
+      <main className="main" key={(effectiveOrgId || "own") + "|" + (viewRole || "real")}>{blocked ? <div className="card lift" style={{ textAlign: "center", padding: "38px 20px", maxWidth: 520, margin: "30px auto" }}>
+          <span className="i-icon red" style={{ margin: "0 auto 12px" }}><Lock size={24} /></span>
+          <h2 style={{ margin: "0 0 8px" }}>No permission for {MODULE_MAP[routeMod!]?.label || routeMod}</h2>
+          <p className="muted small" style={{ margin: "0 0 16px" }}>Your role ({ROLES[profile?.role || ""]?.label || profile?.role}) has no <b>{routeMod}/view</b> permission in this organisation. Access is fully variable — ask your Super Admin (or Principal, within his grantable set) from the Permissions matrix. The database also returns no rows for this module.</p>
+          <Link className="btn gold" href="/">Back to dashboard</Link>
+        </div> : children}</main>
       <nav className="bottomnav noprint">
-        {[["/", "Home", Home], ["/students", "Students", Users], ["/attendance", "Attendance", CalendarCheck2], ["/fees", "Fees", Wallet]].map(([h, l, Ic]: any) => <Link key={h} href={h} className={p === h || (h !== "/" && p?.startsWith(h)) ? "on" : ""}><Ic size={21} />{l}</Link>)}
+        {[["/", "Home", Home], ["/students", "Students", Users], ["/attendance", "Attendance", CalendarCheck2], ["/fees", "Fees", Wallet]].filter(([h]: any) => { const m = ROUTE_MODULE[h]; return !permsLoaded || !m || can(m, "view"); }).map(([h, l, Ic]: any) => <Link key={h} href={h} className={p === h || (h !== "/" && p?.startsWith(h)) ? "on" : ""}><Ic size={21} />{l}</Link>)}
         <button onClick={() => setMoreOpen(true)} style={{ flex: 1, background: "none", border: "none", color: "#cfe3da", fontSize: 11.5, fontWeight: 600, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minHeight: 60, justifyContent: "center", cursor: "pointer" }}><MoreHorizontal size={21} />More</button>
       </nav>
       {moreOpen ? <div className="palette noprint" onClick={() => setMoreOpen(false)} style={{ alignItems: "flex-end", padding: "0 0 84px" }}>

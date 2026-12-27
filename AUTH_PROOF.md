@@ -60,3 +60,8 @@ Real `signInWithPassword` calls against production Supabase Auth (`adxvrmybjeqmj
 | 54 | library.college@classdesk.test | library (college) | / own domain only (sidebar filtered) | PASS (HTTP 200, token issued) |
 | 55 | transport@classdesk.test | transport (school) | / own domain only (sidebar filtered) | PASS (HTTP 200, token issued) |
 | 56 | transport.college@classdesk.test | transport (college) | / own domain only (sidebar filtered) | PASS (HTTP 200, token issued) |
+
+## Resume-verify runs (2026-12-27, v3.2.1)
+- Fresh run on v3.2.0 production: 56/56 HTTP 200 (0 rate-limits), detail='resume-verify'.
+- JWT portal checks (sign-in -> GET /rest/v1/profiles with issued token, all HTTP 200, correct role/org): abdullah@=super_admin, dgm@=sub_super_admin, principal.college@=principal/college org, accountant.college@=accountant/college org, t.maths@=teacher/college org, teacher2@=teacher/second org, solo@=solo_teacher.
+- Post-deploy v3.2.1 (dpl_BX8eqY8YJtCEYnj1fMr8a2jwGEt2 READY): 56/56 HTTP 200 after throttled retry of 22 first-pass 429s (0 credential failures), detail='post-v321'. Tokens purged after each harvest.

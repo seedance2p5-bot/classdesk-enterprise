@@ -2,7 +2,7 @@
 
 ## Live now
 - **Permanent production link: https://classdesk-enterprise.vercel.app** (auto-deploys on merge to main).
-- **v3.3 (current): AUTH FIXED + full redesign inside and out — every screen premium (hero stats, charts, icons, linked records).** If a login ever fails again, first tap a one-tap chip on the login page (fills email+password for you). Full machine proof: AUTH_PROOF.md (56/56 live sign-ins PASS — re-verified post-deploy on v3.2).
+- **v3.4 (current): premium inside + any-screen friendly — phone (360px), tablet rail, laptop and wide-PC (1920px) all audited with screenshots; touch targets >=44px everywhere.** If a login ever fails again, first tap a one-tap chip on the login page (fills email+password for you). Full machine proof: AUTH_PROOF.md (56/56 live sign-ins PASS — re-verified post-deploy on v3.2).
 
 ## TEST logins — password for ALL: Test@1234 (or tap the chips on the login page)
 ### Owners
@@ -68,4 +68,4 @@ Parent demos (no login): /p/sample-parent-ali · /p/demo-college-p111
 Test users created by raw SQL had `instance_id=NULL` + NULL token columns → GoTrue rejected every login ("Invalid login credentials") even though passwords were correct. Fixed all 56; proven 56/56 live (AUTH_PROOF.md). Database: Supabase adxvrmybjeqmjttonsyu ONLY. Repo PRIVATE. To re-check logins anytime: `node scripts/auth-smoke.mjs` with the anon env vars set.
 
 ## Versions
-GitHub tags/releases: v1.0 – v3.2.1, v3.3 (current). Migrations in supabase/migrations/. Demo data: Settings → Add/Remove Demo Data (removes only is_demo rows; real data untouched — proven).
+GitHub tags/releases: v1.0 – v3.3.0, v3.4.0 (current). Migrations in supabase/migrations/. Demo data: Settings → Add/Remove Demo Data (removes only is_demo rows; real data untouched — proven).

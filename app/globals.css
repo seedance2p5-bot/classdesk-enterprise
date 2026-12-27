@@ -123,17 +123,29 @@ tbody tr:hover{background:var(--teal-50)}
 /* avatar */
 .avatar{width:44px;height:44px;border-radius:50%;background:var(--teal-700);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;flex:0 0 auto;font-family:var(--serif)}
 .avatar.gold{background:var(--gold);color:#2a1f00}
-@media(max-width:900px){.shell,.shell.collapsed{grid-template-columns:1fr}.sidebar{display:none}.main{padding:16px 14px 108px}}
+@media(max-width:1100px){
+ .shell,.shell.collapsed{grid-template-columns:78px minmax(0,1fr)}
+ .sidebar{padding:18px 8px 16px}
+ .sidebar .brand{display:flex;justify-content:center;padding:2px 0 14px}
+ .nav-label,.brand-sub,.brand-name,.org-name,.nav-group,.side-foot-text{display:none}
+ .sidebar nav a{justify-content:center;padding:11px 4px;min-height:44px}
+}
 @media(max-width:760px){
- .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--teal-950);border-top:3px solid var(--gold);z-index:50;padding-bottom:env(safe-area-inset-bottom)}
- .bottomnav a{flex:1;color:#cfe3da;text-align:center;padding:8px 2px 7px;font-size:11.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:60px;justify-content:center}
- .bottomnav a:hover{text-decoration:none}
- .bottomnav a.on{color:var(--gold)}
  h1{font-size:22px} h2{font-size:18px}
  table.responsive thead{display:none}
  table.responsive,table.responsive tbody,table.responsive tr,table.responsive td{display:block;width:100%}
  table.responsive tr{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff;padding:6px 0}
  table.responsive td{border-bottom:none;padding:5px 14px}
+ table.responsive td[data-label]:not(:empty)::before{content:attr(data-label);display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:1px}
+}
+@media(max-width:640px){
+ .shell,.shell.collapsed{grid-template-columns:minmax(0,1fr)}
+ .sidebar{display:none}
+ .main{padding:16px 14px 108px}
+ .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--teal-950);border-top:3px solid var(--gold);z-index:50;padding-bottom:env(safe-area-inset-bottom)}
+ .bottomnav a{flex:1;color:#cfe3da;text-align:center;padding:8px 2px 7px;font-size:11.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:60px;justify-content:center}
+ .bottomnav a:hover{text-decoration:none}
+ .bottomnav a.on{color:var(--gold)}
 }
 @media print{.sidebar,.bottomnav,.noprint,.bottomnav,.iconbtn{display:none!important}.main{padding:0;max-width:none}body{background:#fff}.cover{position:static;box-shadow:none}}
 
@@ -170,3 +182,32 @@ thead th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(
 .sidebar::-webkit-scrollbar{width:6px}
 .sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:3px}
 .skel-line{height:16px;margin:8px 0}
+
+/* === responsive v3.4: touch targets + wide + misc === */
+.btn.small{min-height:44px;padding:8px 14px}
+.pill{min-height:44px;padding:11px 16px}
+.iconbtn{width:44px;height:44px}
+.sidebar nav a{min-height:44px}
+a.badge{min-height:30px;align-items:center}
+@media(min-width:1680px){.main{max-width:1400px;padding-left:32px;padding-right:32px}}
+@media(max-width:560px){.login-brand h1{font-size:24px!important;line-height:1.25!important}.login-brand{border-right:0!important;border-bottom:4px solid var(--gold)}}
+.tt-grid th:first-child,.tt-grid td:first-child{position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 var(--line)}
+.tt-grid thead th:first-child{z-index:2;background:#f4f7f4}
+
+/* phone topbar + hero numbers (v3.4 batch 3, from 360px screenshots) */
+@media(max-width:640px){
+  .cover{padding:12px 14px}
+  .top-row{flex-wrap:wrap!important;row-gap:8px}
+  .top-title{flex:1 1 100%!important}
+  .top-search{flex:1 1 auto!important;max-width:none!important}
+  .kbd-hint{display:none}
+  .hs-num{font-size:19px;overflow-wrap:anywhere}
+  .hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* tablet topbar: icon-only search so titles never ellipsize (v3.4 batch 4) */
+@media(max-width:1100px){
+  .kbd-hint{display:none}
+  .search-label{display:none}
+  .top-search{flex:0 0 auto!important;max-width:none!important}
+  .top-title h1{font-size:22px}
+}
